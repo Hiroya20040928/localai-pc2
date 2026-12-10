@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -75,7 +75,7 @@
     <li>管理者向け操作（遠隔管理 API・設定・保守・SSH による遠隔管理）</li>
     <li>セキュリティと学内規程</li>
     <li>トラブルシューティング</li>
-    <li>付録：ファイル一覧・未完了事項</li>
+    <li>付録：ファイル一覧・未完了事項・一式の内容と復元手順（GitHub：https://github.com/Hiroya20040928/localai-pc2）</li>
   </ol>
 </section>
 
@@ -88,7 +88,7 @@
     <li><b>作業優先の自動切替</b>：PC の前で人が作業している間は、画面表示に使っていない GPU1 だけで推論します。3 分間操作がなければ GPU を 2 枚とも使う「離席モード」に自動で切り替わります。</li>
     <li><b>大学構成員限定・個人キー</b>：学内・学外どちらからでも HTTPS で使えます。利用には個人キーが必要で、キーは大学のメールアドレス（@wakayama-u.ac.jp・@g.wakayama-u.jp）宛ての確認メールを経てのみ発行されます。</li>
     <li><b>無人運用</b>：スリープせず、停電などから復帰すると Windows へのログオンなしで自動的にサービスを再開します。ソフトウェアとモデルは毎日自動で更新されます。</li>
-    <li><b>標準 API 互換</b>：Ollama ネイティブ API、OpenAI 互換 API、Anthropic 互換 API に対応し、Claude Code・各種 SDK・エディタ拡張からそのまま使えます。</li>
+    <li><b>標準 API 互換</b>：Ollama ネイティブ API、OpenAI 互換 API、Anthropic 互換 API に対応し、付属の pc2 コマンド（ターミナルで会話）・VS Code（Continue）・各種 SDK から使えます。</li>
     <li><b>遠隔管理</b>：キーを持つ学内ユーザーは、モデルの追加・削除、設定変更、再起動、ログ閲覧を API で行えます。</li>
     <li><b>安全装置</b>：GPU 温度・RAM 使用率・ディスク残量を監視し、危険な状態ではモデルの解放やダウンロードの中断を自動で行います。</li>
   </ul>
@@ -122,14 +122,51 @@
     <tr><td>記録</td><td>誰がいつどの API を使ったかは、キーの持ち主のメールアドレスとともに記録されます（プロンプトの内容は記録しません）。</td></tr>
   </table>
 
-  <h3>2.3 Claude Code から使う</h3>
-  <p>環境変数を設定した PowerShell から起動すると、推論先がこのサーバーになります。通常の Claude に戻すときは、設定していない別のウィンドウから起動してください。</p>
-<pre><code>$env:ANTHROPIC_BASE_URL   = "https://pc2.tail5d3916.ts.net"
-$env:ANTHROPIC_AUTH_TOKEN = "&lt;個人キー&gt;"
-$env:ANTHROPIC_API_KEY    = ""
-claude --model qwen3:4b</code></pre>
+  <h3>2.3 はじめて使う（Windows・おすすめの方法）</h3>
+  <p>手元の Windows PC で次の 1 本のスクリプトを実行すると、<b>ターミナルで会話する <code>pc2</code> コマンド</b>と <b>VS Code の AI チャット（Continue）</b>が使えるようになります。Python が無ければ自動で入れます。管理者権限は不要です。</p>
+  <ol>
+    <li>一式（GitHub の <code>localai-pc2</code> または zip）の <code>client</code> フォルダを手元に置く。</li>
+    <li>スタートメニューで「PowerShell」と入力して <b>Windows PowerShell</b> を開き、次を実行する（<code>client</code> フォルダの場所に合わせて書き換える）：
+<pre><code>powershell -ExecutionPolicy Bypass -File C:\ここに置いた場所\client\install-client.ps1</code></pre></li>
+    <li>「個人キー」と聞かれたら、2.1 節で発行した <code>sk-pc2-…</code> を貼り付けて Enter（右クリックで貼り付け）。キーは確認されたうえで <code>%APPDATA%\pc2\key.txt</code> に保存される。</li>
+    <li>「完了」と出たら、<b>PowerShell をいったん閉じて開き直す</b>（新しいコマンドが使えるようになるのは開き直した後から）。</li>
+  </ol>
 
-  <h3>2.4 OpenAI 互換 API（Python）</h3>
+  <h4>ターミナルで会話する（pc2 コマンド）</h4>
+<pre><code>pc2              # qwen3:4b で会話を始める
+pc2 qwen3:8b     # モデルを指定して始める</code></pre>
+  <table>
+    <tr><th>会話中の入力</th><th>動作</th></tr>
+    <tr><td>普通の文章</td><td>AI に送る。前の会話を覚えたまま続く（直近 20 往復まで）。答えは書かれながら少しずつ表示される</td></tr>
+    <tr><td><code>/clear</code></td><td>会話をリセット（新しい話題を始めるとき）</td></tr>
+    <tr><td><code>/model qwen3:8b</code></td><td>会話の途中でモデルを切り替え</td></tr>
+    <tr><td><code>/think</code></td><td>答える前の「考える過程」を表示する／しないを切り替え（既定は隠して「考え中…」と表示）</td></tr>
+    <tr><td>Ctrl+C（応答中）</td><td>その応答だけ止める</td></tr>
+    <tr><td><code>/exit</code> または Ctrl+C（入力待ち中）</td><td>終了</td></tr>
+  </table>
+
+  <h4>VS Code で使う（Continue）</h4>
+  <table>
+    <tr><th>やりたいこと</th><th>操作</th></tr>
+    <tr><td>チャット</td><td>左端の Continue アイコン、または <b>Ctrl+L</b>。上部のモデル欄で「PC2 qwen3:4b（速い）」「PC2 qwen3:8b（賢い）」を選ぶ</td></tr>
+    <tr><td>コードについて質問</td><td>コードを選択して <b>Ctrl+L</b>（選択部分がチャットに添付される）</td></tr>
+    <tr><td>コードを書き換えてもらう</td><td>コードを選択して <b>Ctrl+I</b>、指示を入力。差分が表示されるので採用／却下を選ぶ</td></tr>
+    <tr><td>ファイルを添付</td><td>チャット欄で <code>@</code> を入力してファイル名を選ぶ</td></tr>
+  </table>
+  <p class="muted">設定ファイルは <code>%USERPROFILE%\.continue\config.yaml</code>。スクリプトは既存の設定を <code>config.yaml.bak-日時</code> に退避してから書き換える。入力補完（Tab 補完）は、1 件ずつしか処理できない共用サーバーを占有するため設定していない。</p>
+
+  <h4>Claude Code の画面で使えるか（試験結果）</h4>
+  <p>Claude Code は <code>ANTHROPIC_BASE_URL</code> を設定すると本機に接続できますが、<b>実用になりません</b>。2026-12-10 の試験では、「1+1 は？」への応答に 223 秒かかり、内容も質問と無関係でした。Claude Code は毎回 2 万トークン以上の指示文を送りますが、本機の文脈長は 8k〜16k トークンで、指示文の大半が切り捨てられるためです。会話には <code>pc2</code>、エディタでは Continue を使ってください。</p>
+  <div class="note"><b>使用感について</b>：<code>pc2</code> と Continue は、会話の続け方・逐次表示・コードの書き換えといった<b>画面と操作</b>はクラウドの AI チャットに近づけています。ただし<b>答えの質は別</b>です。本機のモデルは 40〜80 億パラメータの小型モデルで、大規模なクラウド AI と同等の理解力・正確さはありません（1 章「向いている用途」参照）。</div>
+
+  <h3>2.4 OpenAI 互換 API（Python のプログラムから使う）</h3>
+  <p>自分のプログラムに AI を組み込むときの方法です。<b>下のコードは Python 用です。PowerShell に直接貼り付けても動きません</b>（「'from' キーワードがサポートされていません」などのエラーになる）。</p>
+  <ol>
+    <li>Python が無ければ入れる：<code>winget install Python.Python.3.12</code>（2.3 節のスクリプトを実行済みなら不要）。</li>
+    <li><b>PowerShell を開き直してから</b> <code>python -m pip install openai</code>（<code>pip</code> が見つからないと言われるときもこの書き方なら動く）。</li>
+    <li>下のコードをメモ帳に貼り、<code>&lt;個人キー&gt;</code> を書き換えて <code>test.py</code> として保存（ファイルの種類は「すべてのファイル」、文字コードは UTF-8）。</li>
+    <li>PowerShell で <code>python C:\保存した場所\test.py</code> を実行。</li>
+  </ol>
 <pre><code>from openai import OpenAI
 client = OpenAI(base_url="https://pc2.tail5d3916.ts.net/v1", api_key="&lt;個人キー&gt;")
 r = client.chat.completions.create(
@@ -138,13 +175,15 @@ r = client.chat.completions.create(
 )
 print(r.choices[0].message.content)</code></pre>
 
-  <h3>2.5 curl</h3>
+  <h3>2.5 curl（Mac・Linux・Git Bash 用）</h3>
+  <div class="note warn"><b>Windows PowerShell では使えません</b>：PowerShell では <code>curl</code> が別のコマンド（Invoke-WebRequest）の別名で、行末の <code>\</code> による改行も使えないため、「パラメーター 'Headers' をバインドできません」「'-d' は認識されません」というエラーになります。Windows では 2.6 節の書き方を使ってください。</div>
 <pre><code>curl https://pc2.tail5d3916.ts.net/api/chat \
   -H "Authorization: Bearer &lt;個人キー&gt;" \
   -d '{"model":"qwen3:4b","stream":false,
        "messages":[{"role":"user","content":"こんにちは"}]}'</code></pre>
 
-  <h3>2.6 PowerShell</h3>
+  <h3>2.6 PowerShell（Windows で 1 回だけ質問する）</h3>
+  <p>4 行をまとめて貼り付けて Enter。<code>&lt;個人キー&gt;</code> と <code>こんにちは</code> を書き換えて使う。続けて会話したいときは 2.3 節の <code>pc2</code> を使う。</p>
 <pre><code>$h = @{ Authorization = "Bearer &lt;個人キー&gt;" }
 $b = @{ model = "qwen3:4b"; stream = $false
         messages = @(@{ role = "user"; content = "こんにちは" }) } | ConvertTo-Json -Depth 4
@@ -181,7 +220,9 @@ curl https://pc2.tail5d3916.ts.net/api/tags -H "Authorization: Bearer &lt;個人
   <h3>2.9 ツールごとの設定</h3>
   <table>
     <tr><th>ツール</th><th>設定</th></tr>
-    <tr><td>Claude Code</td><td><code>ANTHROPIC_BASE_URL=https://pc2.tail5d3916.ts.net</code>、<code>ANTHROPIC_AUTH_TOKEN=&lt;個人キー&gt;</code>、<code>ANTHROPIC_API_KEY=</code>（空）を設定し、<code>claude --model qwen3:4b</code>（2.3 節）</td></tr>
+    <tr><td>ターミナルでの会話（おすすめ）</td><td><code>pc2</code> コマンド（2.3 節の install-client.ps1 で入る）</td></tr>
+    <tr><td>VS Code（おすすめ）</td><td>拡張機能 Continue（2.3 節の install-client.ps1 で設定まで済む）</td></tr>
+    <tr><td>Claude Code</td><td>接続はできるが実用にならない（2.3 節の試験結果）。設定する場合は、その PowerShell の画面だけで <code>$env:ANTHROPIC_BASE_URL="https://pc2.tail5d3916.ts.net"</code>、<code>$env:ANTHROPIC_AUTH_TOKEN="&lt;個人キー&gt;"</code>、<code>$env:ANTHROPIC_API_KEY=""</code> を設定して <code>claude --model qwen3:4b</code>。設定ファイル（settings.json）には書かないこと（普段の Claude Code まで切り替わる）</td></tr>
     <tr><td>OpenAI 互換のツール・SDK（Python・Node.js、VS Code の Continue・Cline など）</td><td>プロバイダーは「OpenAI 互換」、Base URL は <code>https://pc2.tail5d3916.ts.net/v1</code>、API キーは個人キー、モデル名は <code>qwen3:4b</code> など</td></tr>
     <tr><td>Anthropic 互換の SDK</td><td><code>base_url="https://pc2.tail5d3916.ts.net"</code>、<code>api_key="&lt;個人キー&gt;"</code>（X-Api-Key ヘッダーで送られる）</td></tr>
     <tr><td>Ollama 対応のツール（Open WebUI など）</td><td>Ollama の URL は <code>https://pc2.tail5d3916.ts.net</code>。ヘッダー <code>Authorization: Bearer &lt;個人キー&gt;</code> を付けられるツールに限る</td></tr>
@@ -254,6 +295,14 @@ curl https://pc2.tail5d3916.ts.net/api/tags -H "Authorization: Bearer &lt;個人
     <tr><td>内部ポート</td><td>11434：Ollama　11500：遠隔管理・発行ページ　2019：Caddy 管理（いずれも 127.0.0.1 のみ）</td></tr>
     <tr><td>研究室ルーター</td><td>ポート転送は不要（Funnel は PC2 から外向きに接続するため）</td></tr>
   </table>
+  <h3>4.3a 同時利用と GPU サーバーとしての位置付け</h3>
+  <table class="kv">
+    <tr><td>同時利用</td><td>何人でも同時に接続できる。推論は <b>1 件ずつ</b>処理し（NumParallel = 1）、後から来た要求は自動で順番待ちになる（取りこぼしはない）。待ち時間は前の人の応答の長さで決まる（数秒〜数十秒）。</td></tr>
+    <tr><td>同時処理数を増やす場合</td><td>config.json の Active／Idle の NumParallel を 2 にすると 2 件を並行処理できるが、1 件あたりの文脈長が半分になり、速度も分け合う。VRAM が小さいため 1 を推奨。</td></tr>
+    <tr><td>汎用 GPU サーバーか</td><td><b>いいえ</b>。本機は「LLM の推論 API サーバー」であり、利用者が自分の PyTorch・CUDA プログラムを GPU で実行する機能はない。Slurm などのジョブスケジューラは Linux 専用で Windows では動かず、導入するには本機を Linux 専用機にする必要がある（普段の Windows 利用と両立しない）。</td></tr>
+  </table>
+  <h3>4.3b 費用</h3>
+  <p><b>金銭は一切発生していない。</b>使用しているものはすべて無料：Ollama・Qwen3（オープンなモデル）・Caddy（オープンソース）・Tailscale（個人向け無料プラン。Funnel を含む）・Gmail の送信（大学の Google アカウント）・GitHub の公開リポジトリ・Python・VS Code・Continue。かかるのは PC2 の電気代だけ。利用者側も API の利用料は不要。</p>
   <h3>4.4 実測性能（2026-12-10）</h3>
   <table>
     <tr><th>条件</th><th>モデル</th><th>コンテキスト</th><th>GPU 搭載率</th><th>生成速度</th><th>読込時間</th></tr>
@@ -270,7 +319,7 @@ curl https://pc2.tail5d3916.ts.net/api/tags -H "Authorization: Bearer &lt;個人
   <h3>5.1 全体図</h3>
   <div class="diagram">
     <div class="row">
-      <div class="box gray"><b>大学構成員（学内・学外）</b>Claude Code・SDK・curl・ブラウザ</div>
+      <div class="box gray"><b>大学構成員（学内・学外）</b>pc2 コマンド・VS Code・SDK・ブラウザ</div>
       <div class="box gray"><b>研究室 LAN の PC</b>192.168.0.0/24（直接接続も可）</div>
       <div class="box warnb"><b>個人キーなし</b>拒否（401）</div>
     </div>
@@ -552,6 +601,23 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
     <tr><td>非常に遅い</td><td>他の人が使用中（順番待ち）、作業中モードで大きなモデルを使っている、または初回読込中。<code>/admin/status</code> で状態を確認。</td></tr>
     <tr><td>日本語が文字化け</td><td>PowerShell 5.1 の表示の問題。2.6 節の方法か PowerShell 7 を使う。</td></tr>
     <tr><td>モデルのダウンロードが失敗</td><td>C: の空きが 30 GB 未満で自動中断された可能性。不要なモデルを削除する。</td></tr>
+    <tr><th colspan="2">Windows で実際に出たエラーと対処</th></tr>
+    <tr><td>パラメーター 'Headers' をバインドできません。"Authorization: Bearer …" の値を "System.String" 型から "System.Collections.IDictionary" 型に変換できません</td><td>PowerShell の <code>curl</code> は本物の curl ではない（Invoke-WebRequest の別名）。2.6 節の書き方を使うか、<code>pc2</code> コマンドを使う。</td></tr>
+    <tr><td>-d : 用語 '-d' は、コマンドレット…として認識されません</td><td>行末の <code>\</code> で改行を続ける書き方は Mac・Linux 用。PowerShell では使えない（2.5 節）。</td></tr>
+    <tr><td>このバージョンの言語では、'from' キーワードがサポートされていません／パラメーター一覧に引数が存在しません</td><td>Python のコードを PowerShell に貼り付けた。.py ファイルに保存して <code>python ファイル名.py</code> で実行する（2.4 節）。</td></tr>
+    <tr><td>pip : 用語 'pip' は…認識されません</td><td>Python を入れた直後で、開いている PowerShell がまだ場所を知らない。PowerShell を開き直すか、<code>python -m pip install openai</code> と書く。</td></tr>
+    <tr><td>Python was not found; run without arguments to install from the Microsoft Store</td><td>Windows に最初からある「Python の案内」が反応しただけで、Python は入っていない。<code>winget install Python.Python.3.12</code> で入れて開き直す。</td></tr>
+    <tr><td>pc2 : 用語 'pc2' は…認識されません</td><td>install-client.ps1 の実行後に PowerShell を開き直していない。開き直す。直らなければ install-client.ps1 をもう一度実行する。</td></tr>
+    <tr><td>このシステムではスクリプトの実行が無効になっているため…を読み込むことができません</td><td>Windows の既定の安全設定。<code>powershell -ExecutionPolicy Bypass -File スクリプト名.ps1</code> の形で実行する。</td></tr>
+    <tr><td>単項演算子 '!' の後に式が存在しません</td><td>先頭の <code>! </code> は Claude Code の入力欄で使う記号。普通の PowerShell では <code>!</code> を付けずに実行する。</td></tr>
+    <tr><td>答えの先頭に「このコマンドは認識できません」と付く</td><td>OpenAI 互換 API ではモデルが <code>/no_think</code> を文字として受け取ることがある。<code>/no_think</code> を外すか、<code>pc2</code>（考える過程を自動で隠す）を使う。</td></tr>
+    <tr><td>Claude Code で「doesn't recognize the model "qwen3:4b"」と出て、非常に遅い・答えがおかしい</td><td>Claude Code は本機では実用にならない（2.3 節の試験結果）。<code>pc2</code> か VS Code の Continue を使う。</td></tr>
+    <tr><th colspan="2">管理者向け（実際に起きたこと）</th></tr>
+    <tr><td>governor.log に「unloaded qwen3:4b: RAM 9x%」が数秒おきに出て、誰も使えない</td><td>PC2 のメモリ使用率が上限（85%）を超え、安全装置がモデルを追い出し続けている。タスクマネージャーでメモリを多く使うアプリを確認する。2026-12-10 には OneDrive が 21 GB を使っていた（大量のファイルを OneDrive 内で作ったため）。OneDrive を終了して起動し直すと解消する。大きなファイルは OneDrive の外に置く。</td></tr>
+    <tr><td>ルーターを「静的 IP」にしたらインターネットが止まった</td><td>変更したのは「基本 → インターネット」（ルーターとインターネットの間）の設定。ここは<b>動的 IP のまま</b>にする。PC2 の番号を固定したいときは「詳細設定 → ネットワーク → DHCP サーバー → アドレス予約」で行う（10.2 節）。</td></tr>
+    <tr><td>set-mail.ps1 で 5.7.8 Username and Password not accepted／5.7.9 Application-specific password required</td><td>Gmail（大学の Google アカウント）は通常のパスワードを受け付けない。2 段階認証を有効にし、myaccount.google.com/apppasswords で作った 16 文字のアプリ パスワードを入れる。「お探しの設定は利用できません」と出る場合は、先に 2 段階認証を有効にする。</td></tr>
+    <tr><td>確認メールを開くと英数字の羅列（base64）が表示される</td><td>メールのヘッダーが壊れていた（2026-12-10 に修正済み）。再発生したら mail-lib.ps1 の Date 行を確認する。</td></tr>
+    <tr><td>gh で「You are not logged into any GitHub hosts」</td><td>PowerShell で <code>&amp; 'C:\Program Files\GitHub CLI\gh.exe' auth login --web -h github.com</code> を実行し、表示されたコードをブラウザで入力する。</td></tr>
     <tr><td>PC2 の動作が重い（管理者）</td><td><code>status.json</code> でモードを確認。作業中モードで GPU0 が使われていないか、設定（Active.Gpus）が変更されていないかを確認。</td></tr>
   </table>
 </section>
@@ -588,7 +654,7 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
   <table>
     <tr><th>項目</th><th>状況</th></tr>
         <tr><td>BIOS の電源復帰設定</td><td>Restore on AC/Power Loss を Power On にする（6.8 節）。</td></tr>
-    <tr><td>PC2 の LAN アドレス固定（DHCP 予約）</td><td>ルーター（TP-Link 製と推定、http://192.168.0.1）の管理画面で行う：詳細設定 → ネットワーク → DHCP サーバー（旧画面では左メニュー「DHCP」）→ アドレス予約 → 追加。MAC <code>70-85-C2-F2-F8-CE</code>、IP <code>192.168.0.228</code>、説明 PC2 → 保存・有効。現在と同じ番号なので接続は切れない。Funnel・Tailscale 経由の利用と <code>ssh wakay@pc2</code> には影響しない。</td></tr>
+    <tr><td>PC2 の LAN アドレス固定（DHCP 予約）</td><td>ルーター（TP-Link Archer AX50、http://192.168.0.1）の管理画面で行う。<b>「基本 → インターネット」の接続タイプは動的 IP のまま変えない</b>（静的にするとインターネットが止まる）。手順：詳細設定 → ネットワーク → DHCP サーバー（旧画面では左メニュー「DHCP」）→ アドレス予約 → 追加。MAC <code>70-85-C2-F2-F8-CE</code>、IP <code>192.168.0.228</code>、説明 PC2 → 保存・有効。現在と同じ番号なので接続は切れない。Funnel・Tailscale 経由の利用と <code>ssh wakay@pc2</code> には影響しない。</td></tr>
     <tr><td>SSH のパスワードログイン</td><td>有効。公開鍵登録後に無効化する。</td></tr>
     <tr><td>完了済み</td><td>スリープ無効化、ログオン不要の自動起動、毎日の自動更新（初回実行で動作確認済み）、個人キー方式、確認メールの送信設定（発行まで確認済み）、HTTPS での学外公開、共通キーの廃止（ルーターのポート転送は不要になった）</td></tr>
   </table>
@@ -601,7 +667,8 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
     <tr><td>scripts\</td><td>ガバナー・管理口・発行ページ・メール送信・操作検知・Caddy 設定生成・自動更新・再起動・各種初期設定スクリプト</td></tr>
     <tr><td>config\</td><td>config.json（現在の設定）、users.template.json（空の利用者一覧）</td></tr>
     <tr><td>tasks\</td><td>タスクスケジューラ 4 件の定義（XML）</td></tr>
-    <tr><td>bin\</td><td>caddy.exe（Apache 2.0）</td></tr>
+    <tr><td>bin\</td><td>caddy.exe（Apache 2.0。GitHub 版には含めない）</td></tr>
+    <tr><td>client\</td><td>利用者の PC 用：install-client.ps1（pc2 コマンドと VS Code の設定を一括で入れる）、pc2-chat.py（ターミナル用チャット）</td></tr>
     <tr><td>README.txt</td><td>内容と復元手順の要約</td></tr>
   </table>
   <p><b>含めていないもの</b>：モデル本体（7.2 GB、<code>ollama pull</code> で再取得）、発行済みの個人キー（users.json）、メール送信の認証情報（mail.json。暗号化はこの PC でしか解けない）、キーを含む Caddyfile（build-caddy.ps1 が再生成）、ログ、状態ファイル。</p>
