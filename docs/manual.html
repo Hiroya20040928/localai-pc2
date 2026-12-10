@@ -1,0 +1,619 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ローカルLLMサーバー PC2 取扱説明書・諸元・内部解説</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --ink:#1d2330; --sub:#556070; --line:#cfd6e0; --accent:#1f5fa8; --bg:#f3f6fa; --warn:#a14a00; }
+  html { font-family: "Yu Gothic UI","Yu Gothic","Meiryo",sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.65; }
+  body { margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; color: var(--accent); line-height: 1.3; }
+  h2 { font-size: 15pt; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 1mm; margin: 0 0 4mm; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 6mm 0 2mm; border-left: 4px solid var(--accent); padding-left: 2.5mm; break-after: avoid; }
+  h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+  section { break-before: page; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 0.8mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 9pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 1.3mm 2mm; vertical-align: top; text-align: left; }
+  th { background: var(--bg); font-weight: 600; white-space: nowrap; }
+  code { font-family: "Cascadia Mono","Consolas","MS Gothic",monospace; font-size: 8.6pt; background: var(--bg); padding: 0 1mm; border-radius: 1mm; }
+  pre { font-family: "Cascadia Mono","Consolas","MS Gothic",monospace; font-size: 8.2pt; line-height: 1.45; background: #f6f8fb; border: 1px solid var(--line); border-radius: 1.5mm; padding: 2.5mm 3mm; margin: 1mm 0 4mm; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+  pre code { background: none; padding: 0; }
+  .note { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--bg); padding: 2mm 3mm; margin: 2mm 0 4mm; break-inside: avoid; }
+  .warn { border-left-color: var(--warn); }
+  .warn b:first-child { color: var(--warn); }
+  .muted { color: var(--sub); }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .top { margin-top: 40mm; }
+  .cover .sub { font-size: 13pt; color: var(--sub); }
+  .cover table { width: 70%; font-size: 10pt; }
+  .toc ol { font-size: 11pt; line-height: 2; }
+  .diagram { display: grid; gap: 3mm; margin: 2mm 0 5mm; break-inside: avoid; }
+  .row { display: flex; gap: 3mm; align-items: stretch; justify-content: center; }
+  .box { border: 1.5px solid var(--accent); border-radius: 2mm; padding: 2mm 3mm; text-align: center; font-size: 9pt; background: #fff; flex: 1; }
+  .box b { display: block; color: var(--accent); font-size: 9.5pt; }
+  .box.gray { border-color: #8a96a8; }
+  .box.gray b { color: #4a5568; }
+  .box.warnb { border-color: var(--warn); }
+  .box.warnb b { color: var(--warn); }
+  .arrow { text-align: center; color: var(--sub); font-size: 9pt; }
+  .kv td:first-child { width: 32%; background: var(--bg); font-weight: 600; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ 表紙 ============ -->
+<div class="cover">
+  <div class="top">
+    <p class="sub">研究室ローカル AI 基盤</p>
+    <h1>ローカル LLM サーバー「PC2」<br>取扱説明書・諸元・内部解説</h1>
+    <p class="sub">Quadro P2000 × 2 / Ollama / 和歌山大学構成員限定 API</p>
+  </div>
+  <table class="kv">
+    <tr><td>文書版</td><td>第 2 版（個人キー・学外接続・自動運用に対応）</td></tr>
+    <tr><td>作成日</td><td>2026 年 12 月 10 日</td></tr>
+    <tr><td>対象機</td><td>PC2（研究室 LAN 192.168.0.228）</td></tr>
+    <tr><td>対象読者</td><td>第 1〜3・9 章：利用者　／　全章：管理者</td></tr>
+  </table>
+  <p class="muted">個人キーは https://pc2.tail5d3916.ts.net/portal で、大学のメールアドレスを使って各自で発行します。</p>
+</div>
+
+<section class="toc">
+  <h2>目次</h2>
+  <ol>
+    <li>概要</li>
+    <li>利用者向け取扱説明（キーの発行・場所別の接続方法・ツールごとの設定）</li>
+    <li>利用できるモデルと使い分け</li>
+    <li>諸元（ハードウェア・ソフトウェア・実測性能）</li>
+    <li>システム構成</li>
+    <li>内部解説（リソース制御・中継・安全装置）</li>
+    <li>管理者向け操作（遠隔管理 API・設定・保守・SSH による遠隔管理）</li>
+    <li>セキュリティと学内規程</li>
+    <li>トラブルシューティング</li>
+    <li>付録：ファイル一覧・未完了事項</li>
+  </ol>
+</section>
+
+<!-- ============ 1 ============ -->
+<section>
+  <h2>1. 概要</h2>
+  <p>PC2 は、研究室のワークステーションを <b>普段の作業を妨げずに</b> ローカル大規模言語モデル（LLM）サーバーとして使う構成です。ClaudeやChatGPTなどのクラウドAIに依頼していた軽い処理（ファイル整理、ログ抽出、短いコード生成、要約など）を手元のGPUで処理し、クラウドの使用量を減らすことを目的とします。</p>
+  <h3>特徴</h3>
+  <ul>
+    <li><b>作業優先の自動切替</b>：PC の前で人が作業している間は、画面表示に使っていない GPU1 だけで推論します。3 分間操作がなければ GPU を 2 枚とも使う「離席モード」に自動で切り替わります。</li>
+    <li><b>大学構成員限定・個人キー</b>：学内・学外どちらからでも HTTPS で使えます。利用には個人キーが必要で、キーは大学のメールアドレス（@wakayama-u.ac.jp・@g.wakayama-u.jp）宛ての確認メールを経てのみ発行されます。</li>
+    <li><b>無人運用</b>：スリープせず、停電などから復帰すると Windows へのログオンなしで自動的にサービスを再開します。ソフトウェアとモデルは毎日自動で更新されます。</li>
+    <li><b>標準 API 互換</b>：Ollama ネイティブ API、OpenAI 互換 API、Anthropic 互換 API に対応し、Claude Code・各種 SDK・エディタ拡張からそのまま使えます。</li>
+    <li><b>遠隔管理</b>：キーを持つ学内ユーザーは、モデルの追加・削除、設定変更、再起動、ログ閲覧を API で行えます。</li>
+    <li><b>安全装置</b>：GPU 温度・RAM 使用率・ディスク残量を監視し、危険な状態ではモデルの解放やダウンロードの中断を自動で行います。</li>
+  </ul>
+  <h3>向いている用途・向いていない用途</h3>
+  <table>
+    <tr><th>向いている</th><th>向いていない（クラウド AI を推奨）</th></tr>
+    <tr><td>短いコード生成・単純なバグ修正<br>ログ・CSV・JSON の整理と変換<br>コメント・ドキュメントの下書き<br>翻訳・要約・日本語チャット<br>AI エージェントの動作試験</td>
+        <td>コードベース全体の調査・大規模改修<br>長文（数万トークン）の解析<br>論文査読・回路設計監査・数理モデル設計<br>最終成果物の検証</td></tr>
+  </table>
+  <div class="note"><b>理由</b>：GPU の VRAM が 1 枚 5GB と小さいため、扱えるコンテキスト長は 8k〜16k トークン程度です。Ollama は Claude Code などのエージェント用途に 64k 以上を推奨しており、本機では長い作業の途中で文脈が失われます。</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section>
+  <h2>2. 利用者向け取扱説明</h2>
+  <h3>2.1 個人キーの発行（最初に 1 回）</h3>
+  <ol>
+    <li>ブラウザで <code>https://pc2.tail5d3916.ts.net/portal</code> を開く（学内・学外どちらからでも可）。</li>
+    <li>氏名と大学のメールアドレス（<code>@wakayama-u.ac.jp</code> または <code>@g.wakayama-u.jp</code>）を入力し、「確認メールを送る」を押す。</li>
+    <li>届いたメールのリンクを <b>30 分以内</b> に開き、「キーを発行する」を押す。</li>
+    <li>表示された個人キー（<code>sk-pc2-</code> で始まる文字列）を保存する。<b>キーはこの画面でしか表示されません</b>。</li>
+  </ol>
+  <p class="muted">紛失・漏洩したときは同じ手順で再発行します。再発行すると古いキーは無効になります。申請は 1 アドレスにつき 1 時間に 3 回までです。</p>
+
+  <h3>2.2 接続情報</h3>
+  <table class="kv">
+    <tr><td>接続先</td><td><code>https://pc2.tail5d3916.ts.net</code>（学内・学外どこからでも、HTTPS）</td></tr>
+    <tr><td>接続先（研究室 LAN 内のみ）</td><td><code>http://192.168.0.228:11435</code>（HTTP、同じキーで使用可）</td></tr>
+    <tr><td>認証</td><td>個人キーを次のどちらかのヘッダーで送る<br><code>Authorization: Bearer &lt;個人キー&gt;</code>　または　<code>X-Api-Key: &lt;個人キー&gt;</code></td></tr>
+    <tr><td>利用できる人</td><td>和歌山大学の構成員（大学メールで個人キーを発行した人）のみ</td></tr>
+    <tr><td>記録</td><td>誰がいつどの API を使ったかは、キーの持ち主のメールアドレスとともに記録されます（プロンプトの内容は記録しません）。</td></tr>
+  </table>
+
+  <h3>2.3 Claude Code から使う</h3>
+  <p>環境変数を設定した PowerShell から起動すると、推論先がこのサーバーになります。通常の Claude に戻すときは、設定していない別のウィンドウから起動してください。</p>
+<pre><code>$env:ANTHROPIC_BASE_URL   = "https://pc2.tail5d3916.ts.net"
+$env:ANTHROPIC_AUTH_TOKEN = "&lt;個人キー&gt;"
+$env:ANTHROPIC_API_KEY    = ""
+claude --model qwen3:4b</code></pre>
+
+  <h3>2.4 OpenAI 互換 API（Python）</h3>
+<pre><code>from openai import OpenAI
+client = OpenAI(base_url="https://pc2.tail5d3916.ts.net/v1", api_key="&lt;個人キー&gt;")
+r = client.chat.completions.create(
+    model="qwen3:4b",
+    messages=[{"role": "user", "content": "CSV を JSON に変換する Python 関数を書いて"}],
+)
+print(r.choices[0].message.content)</code></pre>
+
+  <h3>2.5 curl</h3>
+<pre><code>curl https://pc2.tail5d3916.ts.net/api/chat \
+  -H "Authorization: Bearer &lt;個人キー&gt;" \
+  -d '{"model":"qwen3:4b","stream":false,
+       "messages":[{"role":"user","content":"こんにちは"}]}'</code></pre>
+
+  <h3>2.6 PowerShell</h3>
+<pre><code>$h = @{ Authorization = "Bearer &lt;個人キー&gt;" }
+$b = @{ model = "qwen3:4b"; stream = $false
+        messages = @(@{ role = "user"; content = "こんにちは" }) } | ConvertTo-Json -Depth 4
+$r = Invoke-WebRequest https://pc2.tail5d3916.ts.net/api/chat -Method Post -Headers $h `
+       -Body ([Text.Encoding]::UTF8.GetBytes($b)) -ContentType "application/json" -UseBasicParsing
+([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).message.content</code></pre>
+  <div class="note"><b>文字化けする場合</b>：Windows PowerShell 5.1 の <code>Invoke-RestMethod</code> は応答を UTF-8 として解釈しないことがあります。上記のように生のバイト列を UTF-8 で読み直すか、PowerShell 7 を使ってください。</div>
+
+  <h3>2.7 利用時の注意</h3>
+  <ul>
+    <li><b>同時に処理するのは 1 件だけ</b>です。他の人が使っている間、要求は順番待ちになります。</li>
+    <li><b>応答速度は PC2 の状態で変わります</b>。PC2 の前で人が作業中は GPU 1 枚、離席中は 2 枚で動きます。モードが切り替わる瞬間に処理中の要求は失敗することがあるので、再送してください。</li>
+    <li><b>最初の要求は遅くなります</b>。モデルをメモリに読み込むのに 10〜30 秒かかります。使われていないモデルは 5〜10 分で解放されます。</li>
+    <li><b>Qwen3 は回答の前に「考える」</b>ため、出力トークン上限（<code>max_tokens</code>）が小さいと本文が空になります。600 以上を目安にするか、プロンプトの先頭に <code>/no_think</code> を付けてください。</li>
+    <li><b>個人キーは他人に渡さないでください</b>。利用記録はキーの持ち主のものとして残ります。漏れた場合はすぐに再発行してください。</li>
+  </ul>
+
+  <h3>2.8 場所別の接続方法</h3>
+  <p>どこからでも同じ URL・同じ個人キーで使えます。研究室 LAN 内だけは、直接接続も選べます。</p>
+  <table>
+    <tr><th>利用する場所</th><th>接続先</th><th>必要なもの</th><th>補足</th></tr>
+    <tr><td>学内（無線 LAN・各研究室・演習室など）</td><td><code>https://pc2.tail5d3916.ts.net</code></td><td>個人キー</td><td>インターネット経由の HTTPS。学内ネットワークで外向きの HTTPS（443 番）が使えれば追加の設定は不要</td></tr>
+    <tr><td>PC2 と同じ研究室 LAN（192.168.0.x）</td><td><code>https://pc2.tail5d3916.ts.net</code><br>または <code>http://192.168.0.228:11435</code></td><td>個人キー</td><td>直接接続は HTTP（暗号化なし）だが LAN 内で完結し、わずかに速い。PC2 の番号が変わった場合は HTTPS の URL を使う</td></tr>
+    <tr><td>学外（自宅・出張先・スマートフォン回線）</td><td><code>https://pc2.tail5d3916.ts.net</code></td><td>個人キー</td><td>VPN は不要</td></tr>
+    <tr><td>HTTP プロキシ必須のネットワーク</td><td>同上</td><td>個人キー、プロキシ設定</td><td>ツール側で <code>HTTPS_PROXY</code> 環境変数などにプロキシを設定する</td></tr>
+  </table>
+  <h4>つながるかの確認（どの PC からでも）</h4>
+<pre><code># キーなしで 401 が返れば、PC2 までは届いている
+curl -i https://pc2.tail5d3916.ts.net/api/tags
+# キー付きでモデル一覧が返れば、そのまま使える
+curl https://pc2.tail5d3916.ts.net/api/tags -H "Authorization: Bearer &lt;個人キー&gt;"</code></pre>
+  <p>ブラウザで https://pc2.tail5d3916.ts.net/portal が表示されれば、その場所から PC2 に届いています。チャット用の Web 画面はありません。各種ツールから API として使います。</p>
+
+  <h3>2.9 ツールごとの設定</h3>
+  <table>
+    <tr><th>ツール</th><th>設定</th></tr>
+    <tr><td>Claude Code</td><td><code>ANTHROPIC_BASE_URL=https://pc2.tail5d3916.ts.net</code>、<code>ANTHROPIC_AUTH_TOKEN=&lt;個人キー&gt;</code>、<code>ANTHROPIC_API_KEY=</code>（空）を設定し、<code>claude --model qwen3:4b</code>（2.3 節）</td></tr>
+    <tr><td>OpenAI 互換のツール・SDK（Python・Node.js、VS Code の Continue・Cline など）</td><td>プロバイダーは「OpenAI 互換」、Base URL は <code>https://pc2.tail5d3916.ts.net/v1</code>、API キーは個人キー、モデル名は <code>qwen3:4b</code> など</td></tr>
+    <tr><td>Anthropic 互換の SDK</td><td><code>base_url="https://pc2.tail5d3916.ts.net"</code>、<code>api_key="&lt;個人キー&gt;"</code>（X-Api-Key ヘッダーで送られる）</td></tr>
+    <tr><td>Ollama 対応のツール（Open WebUI など）</td><td>Ollama の URL は <code>https://pc2.tail5d3916.ts.net</code>。ヘッダー <code>Authorization: Bearer &lt;個人キー&gt;</code> を付けられるツールに限る</td></tr>
+    <tr><td>ollama コマンド（手元の PC）</td><td>認証ヘッダーを付けられないため、個人キー方式では使えない。管理者は SSH トンネル（7.4 節）で使う</td></tr>
+  </table>
+</section>
+
+<!-- ============ 3 ============ -->
+<section>
+  <h2>3. 利用できるモデルと使い分け</h2>
+  <table>
+    <tr><th>モデル名</th><th>容量</th><th>作業中モード<br>（GPU1 のみ）</th><th>離席モード<br>（GPU 2 枚）</th><th>用途</th></tr>
+    <tr><td><code>qwen3:4b</code></td><td>2.5 GB</td><td>100% GPU / 約 26 tok/s</td><td>100% GPU</td><td>既定。日常の軽作業、短いコード</td></tr>
+    <tr><td><code>qwen3:8b</code></td><td>5.2 GB</td><td>一部 CPU 処理（遅い）</td><td>92% GPU / 約 14 tok/s</td><td>やや複雑な質問。離席中に向く</td></tr>
+  </table>
+  <p class="muted">tok/s は 1 秒あたりに生成するトークン数（実測値、2026-12-10）。日本語ではおおむね 1 トークン ≒ 1〜2 文字です。</p>
+
+  <h3>モデルの追加・削除</h3>
+  <p>キーを持つ利用者は誰でもモデルを追加・削除できます。追加はダウンロードに数分〜数十分かかります。削除は他の利用者にも影響するため、使われていないことを確認してから行ってください。</p>
+<pre><code># 追加
+curl https://pc2.tail5d3916.ts.net/api/pull -H "Authorization: Bearer &lt;個人キー&gt;" \
+  -d '{"model":"qwen3:1.7b","stream":false}'
+# 削除
+curl -X DELETE https://pc2.tail5d3916.ts.net/api/delete -H "Authorization: Bearer &lt;個人キー&gt;" \
+  -d '{"model":"qwen3:1.7b"}'
+# 一覧
+curl https://pc2.tail5d3916.ts.net/api/tags -H "Authorization: Bearer &lt;個人キー&gt;"</code></pre>
+
+  <h3>モデルの目安（VRAM 合計約 8.4 GiB の空き）</h3>
+  <table>
+    <tr><th>規模</th><th>例</th><th>見込み</th></tr>
+    <tr><td>〜4B</td><td>qwen3:1.7b, qwen3:4b</td><td>GPU1 だけで快適に動作</td></tr>
+    <tr><td>7〜9B</td><td>qwen3:8b</td><td>離席モードで 2 枚に分割して実用的</td></tr>
+    <tr><td>14B</td><td>qwen3:14b</td><td>CPU との併用になり大幅に遅い</td></tr>
+    <tr><td>30B 以上</td><td>qwen3:30b, 32b</td><td>VRAM 不足。推奨しない</td></tr>
+  </table>
+  <div class="note warn"><b>容量制限</b>：モデルは C: ドライブ（SSD）に保存されます。空きが 30 GB を下回ると、ダウンロード中の処理は自動で中断されます。</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section>
+  <h2>4. 諸元</h2>
+  <h3>4.1 ハードウェア</h3>
+  <table class="kv">
+    <tr><td>マザーボード</td><td>ASRock Z390 Taichi</td></tr>
+    <tr><td>CPU</td><td>Intel Core i9-9900KS（8 コア / 16 スレッド、4.0 GHz）</td></tr>
+    <tr><td>メモリ</td><td>32 GB（16 GB × 2、DDR4-2667）</td></tr>
+    <tr><td>GPU 0</td><td>NVIDIA Quadro P2000 5 GB（Pascal、CC 6.1、PCIe 3.0 x16）<b>画面表示用</b></td></tr>
+    <tr><td>GPU 1</td><td>NVIDIA Quadro P2000 5 GB（同上）<b>画面出力なし・AI 主担当</b></td></tr>
+    <tr><td>GPU 性能（1 枚）</td><td>CUDA コア 1,024 / FP32 約 3 TFLOPS / メモリ帯域 140 GB/s / 最大 75 W / Tensor コアなし</td></tr>
+    <tr><td>ストレージ</td><td>C: Samsung SSD 860 EVO 500 GB（SATA SSD、モデル保存先）<br>F: TOSHIBA DT01ACA300 3 TB（SATA HDD、未使用）</td></tr>
+    <tr><td>ネットワーク</td><td>Intel I211 Gigabit Ethernet（1 Gbps）</td></tr>
+  </table>
+  <h3>4.2 ソフトウェア</h3>
+  <table class="kv">
+    <tr><td>OS</td><td>Windows 11 Home（ビルド 26300）</td></tr>
+    <tr><td>NVIDIA ドライバ</td><td>582.16（ドライバ上の CUDA 13.0。推論は Ollama 同梱の CUDA 12 系ライブラリを使用）</td></tr>
+    <tr><td>推論エンジン</td><td>Ollama 0.40.21（内部で llama.cpp の llama-server を起動）</td></tr>
+    <tr><td>中継（リバースプロキシ）</td><td>Caddy v2.11.9</td></tr>
+    <tr><td>制御プログラム</td><td>LocalAI ガバナー（PowerShell 5.1、本機専用に作成）</td></tr>
+    <tr><td>遠隔ログイン</td><td>OpenSSH for Windows 9.5（管理者専用）</td></tr>
+    <tr><td>VPN・公開</td><td>Tailscale 1.104（管理者の SSH、Funnel による HTTPS 公開、自動更新有効）</td></tr>
+  </table>
+  <h3>4.3 ネットワーク</h3>
+  <table class="kv">
+    <tr><td>研究室 LAN アドレス</td><td>192.168.0.228 / 24（ゲートウェイ 192.168.0.1）</td></tr>
+    <tr><td>公開 URL</td><td>https://pc2.tail5d3916.ts.net（Tailscale Funnel。HTTPS 証明書は自動更新）</td></tr>
+    <tr><td>Tailscale</td><td>100.105.219.116（ホスト名 pc2）</td></tr>
+    <tr><td>公開ポート</td><td>443/HTTPS：Funnel 経由で AI API（インターネット、個人キー必須）<br>11435/TCP：AI API（学内 133.42.0.0/16・研究室 LAN のみ、個人キー必須）<br>22/TCP：SSH（研究室 LAN・Tailscale のみ、管理者用）</td></tr>
+    <tr><td>内部ポート</td><td>11434：Ollama　11500：遠隔管理・発行ページ　2019：Caddy 管理（いずれも 127.0.0.1 のみ）</td></tr>
+    <tr><td>研究室ルーター</td><td>ポート転送は不要（Funnel は PC2 から外向きに接続するため）</td></tr>
+  </table>
+  <h3>4.4 実測性能（2026-12-10）</h3>
+  <table>
+    <tr><th>条件</th><th>モデル</th><th>コンテキスト</th><th>GPU 搭載率</th><th>生成速度</th><th>読込時間</th></tr>
+    <tr><td>作業中（GPU1）</td><td>qwen3:4b</td><td>8,192</td><td>100%</td><td>約 26 tok/s</td><td>約 10 秒</td></tr>
+    <tr><td>離席中（GPU0+1）</td><td>qwen3:8b</td><td>16,384</td><td>92%（37 層中 36 層）</td><td>約 14 tok/s</td><td>約 31 秒</td></tr>
+    <tr><td>参考：HDD 保存時</td><td>qwen3:4b</td><td>8,192</td><td>100%</td><td>約 27 tok/s</td><td>約 44 秒</td></tr>
+  </table>
+  <p class="muted">モデルを HDD から SSD に移したことで、読込時間が約 44 秒から約 10 秒に短縮されました。</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section>
+  <h2>5. システム構成</h2>
+  <h3>5.1 全体図</h3>
+  <div class="diagram">
+    <div class="row">
+      <div class="box gray"><b>大学構成員（学内・学外）</b>Claude Code・SDK・curl・ブラウザ</div>
+      <div class="box gray"><b>研究室 LAN の PC</b>192.168.0.0/24（直接接続も可）</div>
+      <div class="box warnb"><b>個人キーなし</b>拒否（401）</div>
+    </div>
+    <div class="arrow">▼ HTTPS https://pc2.tail5d3916.ts.net（個人キー必須。/portal のみキー不要）</div>
+    <div class="row"><div class="box gray"><b>Tailscale Funnel</b>インターネット → PC2 の 127.0.0.1:11435（PC2 から外向きの接続なのでルーター設定は不要）</div></div>
+    <div class="arrow">▼</div>
+    <div class="row"><div class="box"><b>Caddy（:11435）</b>① /portal は発行ページへ → ② 個人キーを照合し持ち主を記録 → ③ /admin/* は管理口へ、それ以外は Ollama へ</div></div>
+    <div class="arrow">▼</div>
+    <div class="row">
+      <div class="box"><b>Ollama（127.0.0.1:11434）</b>推論・モデル管理</div>
+      <div class="box"><b>管理口（127.0.0.1:11500）</b>状態・設定・再起動・ログ・個人キー発行</div>
+    </div>
+    <div class="arrow">▲ 起動・停止・優先度・GPU 割当を制御　　　確認メール ▶ 大学メール</div>
+    <div class="row">
+      <div class="box"><b>LocalAI ガバナー</b>PC 起動時に自動起動（ログオン不要）。2 秒ごとに監視</div>
+      <div class="box gray"><b>操作検知（ログオン中のみ）</b>無操作時間を input.json に書き出す</div>
+    </div>
+    <div class="row">
+      <div class="box gray"><b>GPU 0（P2000）</b>画面表示。離席時のみ AI</div>
+      <div class="box"><b>GPU 1（P2000）</b>常に AI 用</div>
+    </div>
+  </div>
+  <h3>5.2 三層構成での位置付け</h3>
+  <table>
+    <tr><th>階層</th><th>推論先</th><th>役割</th></tr>
+    <tr><td>Tier 1</td><td>PC2（P2000 × 2）</td><td>日常的な軽量 AI 処理（本機）</td></tr>
+    <tr><td>Tier 2</td><td>RTX A6000 48 GB サーバー</td><td>大型モデル・長いコンテキスト</td></tr>
+    <tr><td>Tier 3</td><td>Claude・ChatGPT・Gemini</td><td>高難度推論・研究・最終検証</td></tr>
+  </table>
+</section>
+
+<!-- ============ 6 ============ -->
+<section>
+  <h2>6. 内部解説</h2>
+  <h3>6.1 ガバナーの役割</h3>
+  <p>ガバナー（<code>governor.ps1</code>）は Ollama を直接起動・停止し、PC の利用状況に応じて GPU の割り当てとコンテキスト長を切り替える常駐プログラムです。Ollama は起動時に使う GPU を決め、動作中のモデルを別の GPU へ移せません。そのため、モードの切り替えは「Ollama を設定を変えて再起動する」ことで行います。</p>
+
+  <h3>6.2 二つの動作モード</h3>
+  <table>
+    <tr><th>項目</th><th>作業中モード（Active）</th><th>離席モード（Idle）</th></tr>
+    <tr><td>条件</td><td>キーボード・マウス操作が 180 秒以内、または GPU0 の使用率が 30% 以上</td><td>180 秒以上操作がなく GPU0 も落ち着いている、または誰もログオンしていない</td></tr>
+    <tr><td>使う GPU</td><td>GPU1 のみ</td><td>GPU0 + GPU1</td></tr>
+    <tr><td>コンテキスト長</td><td>8,192</td><td>16,384</td></tr>
+    <tr><td>モデル保持時間</td><td>5 分</td><td>10 分</td></tr>
+    <tr><td>同時処理数</td><td>1</td><td>1</td></tr>
+  </table>
+  <p>GPU0 の使用率を見るのは、動画の視聴やレンダリングのように「操作はしていないが PC を使っている」状態を離席と誤判定しないためです。</p>
+
+  <h3>6.3 切り替えの規則</h3>
+  <ul>
+    <li><b>作業中 → 離席</b>：AI が処理中（GPU 使用率 15% 以上、または API への接続あり）の間は切り替えません。処理を中断してまで性能を上げることはしません。</li>
+    <li><b>離席 → 作業中</b>：人が戻ったら即座に切り替えを予約します。処理中なら完了を待ちますが、最大 60 秒で打ち切ります。GPU0 を早く人の作業に返すためです。</li>
+    <li><b>設定変更</b>：モードの設定（GPU・コンテキスト長など）が変わると、処理が途切れた時点で自動的に再起動して反映します。</li>
+  </ul>
+
+  <h3>6.4 普段の作業を妨げないための工夫</h3>
+  <table>
+    <tr><th>工夫</th><th>内容</th></tr>
+    <tr><td>GPU の分離</td><td><code>CUDA_VISIBLE_DEVICES</code> に GPU の固有 ID（UUID）を指定し、作業中は GPU1 しか見えないようにします。番号ではなく UUID を使うのは、CUDA と nvidia-smi で番号の並びが異なる場合があるためです。</td></tr>
+    <tr><td>Vulkan の無効化</td><td>Ollama 0.40 は既定で Vulkan も使います。Vulkan は <code>CUDA_VISIBLE_DEVICES</code> を無視するため、そのままでは作業中も GPU0 が使われていました。<code>OLLAMA_VULKAN=0</code> で無効化し、CUDA だけを使います。</td></tr>
+    <tr><td>CPU 優先度</td><td>ollama.exe と推論プロセス llama-server.exe を常に「通常以下（BelowNormal）」で動かします。人の操作するアプリが常に優先されます。</td></tr>
+    <tr><td>VRAM の節約</td><td>Flash Attention と KV キャッシュの 8 ビット量子化（<code>q8_0</code>）で、同じ VRAM により長いコンテキストを載せます。</td></tr>
+    <tr><td>多重ロード防止</td><td>同時に読み込むモデルは 1 つ、同時処理数は 1 に制限し、メモリの急増を防ぎます。</td></tr>
+  </table>
+
+  <h3>6.5 安全装置</h3>
+  <table>
+    <tr><th>監視項目</th><th>しきい値</th><th>動作</th></tr>
+    <tr><td>GPU 温度</td><td>85 ℃ 以上</td><td>読み込み中のモデルをすべて解放</td></tr>
+    <tr><td>RAM 使用率</td><td>85% 以上</td><td>読み込み中のモデルをすべて解放</td></tr>
+    <tr><td>C: の空き容量</td><td>30 GB 未満</td><td>Ollama を再起動してダウンロードを中断（35 GB 以上に戻るまで 1 回のみ）</td></tr>
+    <tr><td>Ollama の停止</td><td>プロセス消失</td><td>自動で再起動</td></tr>
+    <tr><td>制限なしの Ollama</td><td>トレイアプリや他の <code>ollama serve</code> を検出</td><td>停止して制限付きで起動し直す</td></tr>
+    <tr><td>Caddy の停止</td><td>プロセス消失</td><td>自動で再起動</td></tr>
+    <tr><td>管理口の起動失敗</td><td>ポート使用中など</td><td>5 秒ごとに再試行</td></tr>
+  </table>
+
+  <h3>6.6 中継サーバー（Caddy）の処理順</h3>
+  <ol>
+    <li><code>/portal</code> で始まる要求は、キーなしで個人キー発行ページ（管理口）へ転送する。</li>
+    <li><code>Authorization: Bearer</code> または <code>X-Api-Key</code> のキーを、発行済みの個人キー一覧と照合する。一致しなければ 401 を返す。一致すれば持ち主のメールアドレスをアクセスログに記録する。</li>
+    <li><code>/admin/*</code> は管理口（127.0.0.1:11500）へ転送する。</li>
+    <li>それ以外は Ollama（127.0.0.1:11434）へ転送する。キーのヘッダーは削除してから渡し、応答は逐次（ストリーミング）で返す。</li>
+  </ol>
+  <p>Ollama への接続は使い回さない設定（keepalive off）にしています。ガバナーは「Ollama への接続があるか」で処理中かを判断するため、接続が残り続けると離席モードに移れなくなるからです。キーの一覧が変わると、Caddy は接続を切らずに設定を読み直します。アクセスログ（<code>logs\access.log</code>）にキーそのものは記録しません。</p>
+
+  <h3>6.7 個人キーの発行の仕組み</h3>
+  <ol>
+    <li>発行ページで氏名とメールアドレスを受け付ける。アドレスが <code>@(サブドメイン.)wakayama-u.ac.jp</code> または <code>@g.wakayama-u.jp</code> でなければ拒否する。</li>
+    <li>1 アドレスにつき 1 時間 3 回、全体で 1 時間 30 回を上限とし、超えたら 429 を返す（メールの大量送信の踏み台にされないため）。</li>
+    <li>有効期限 30 分の使い捨てトークンを作り、確認リンクをそのアドレスへ送る。</li>
+    <li>リンクを開くと確認ボタンだけを表示し、ボタンを押した（POST）ときに初めてキーを発行する。メールのセキュリティ機能がリンクを自動で開いても、キーは発行されない。</li>
+    <li>キーは 24 バイトの乱数（<code>sk-pc2-</code> + 48 桁）。同じアドレスの古いキーは無効にし、<code>users.json</code> を更新して Caddy に反映する。</li>
+  </ol>
+  <p>確認メールの送信には、管理者が <code>set-mail.ps1</code> で登録した SMTP アカウントを使います。パスワードは Windows DPAPI で暗号化し、ファイルは管理者だけが読めます。</p>
+
+  <h3>6.8 起動・復帰の流れ</h3>
+  <ol>
+    <li>電源が入ると（停電からの復帰を含む）、Windows が起動する。<b>ログオンは不要</b>。</li>
+    <li>タスクスケジューラの「LocalAI Governor」が、PC 起動時にガバナーを起動する。パスワードを保存しない方式（S4U）で、ユーザー wakay の権限で動く。</li>
+    <li>ガバナーは管理口を開き、Caddy と Ollama を起動する。Tailscale（Windows サービス）も自動で起動し、Funnel の公開を再開する。</li>
+    <li>誰もログオンしていない間は「誰も PC を使っていない」とみなし、離席モード（GPU 2 枚）で動く。</li>
+    <li>ログオンすると「LocalAI InputMonitor」が無操作時間を毎秒 <code>input.json</code> に書き出し、ガバナーはそれを見て作業中・離席を切り替える。</li>
+  </ol>
+  <div class="note warn"><b>停電からの自動起動には BIOS の設定が必要です</b>：ASRock Z390 Taichi の BIOS（起動時に F2 または Del）で、Advanced → Chipset Configuration → <b>Restore on AC/Power Loss</b> を <b>Power On</b> にしてください。Windows からは変更できません。</div>
+
+  <h3>6.9 自動更新と電源</h3>
+  <table>
+    <tr><th>対象</th><th>方法</th><th>時期</th></tr>
+    <tr><td>Ollama</td><td>タスク「LocalAI Update」が GitHub の最新リリースを確認し、新しければ署名を検証してから無人インストール。インストーラが戻すトレイ自動起動は再び無効化する</td><td>毎日 4:30（ログオン不要。電源が切れていた場合は次の起動後）</td></tr>
+    <tr><td>Caddy</td><td>同タスクが GitHub の最新リリースを SHA-512 チェックサムで検証し、現在の設定を読めることを確認してから入れ替え</td><td>同上</td></tr>
+    <tr><td>モデル</td><td>導入済みの全モデルを再 pull（変更部分のみ取得）</td><td>同上</td></tr>
+    <tr><td>その他のアプリ（winget 管理）</td><td>タスク「LocalAI Update Apps」が <code>winget upgrade --all</code> を実行。winget はログオンしたセッションでしか動かないため、ログオン中のみ</td><td>ログオン 10 分後と毎日 12:30</td></tr>
+    <tr><td>Tailscale</td><td>Tailscale 自身の自動更新（<code>tailscale set --auto-update</code>）</td><td>随時</td></tr>
+    <tr><td>Windows</td><td>Windows Update（自動）。更新タスクが更新確認も要求する。再起動後もログオンなしで全サービスが復帰する</td><td>随時</td></tr>
+    <tr><td>NVIDIA ドライバ</td><td><b>自動更新の対象外</b>。Quadro P2000（Pascal）をサポートするのは R580 系が最後のため、新しい系列に上げると GPU が使えなくなるおそれがある</td><td>—</td></tr>
+  </table>
+  <p>電源設定は、スリープ・休止状態とも「なし」です（画面の消灯は有効）。</p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section>
+  <h2>7. 管理者向け操作</h2>
+  <h3>7.1 遠隔管理 API（個人キーを持つ全員が利用可）</h3>
+  <table>
+    <tr><th>操作</th><th>要求</th><th>説明</th></tr>
+    <tr><td>状態確認</td><td><code>GET /admin/status</code></td><td>モード、GPU 使用率・温度、RAM、ディスク空き、読込中・導入済みのモデル</td></tr>
+    <tr><td>設定取得</td><td><code>GET /admin/config</code></td><td>現在の設定（JSON）</td></tr>
+    <tr><td>設定変更</td><td><code>PUT /admin/config</code></td><td>設定全体を送って置き換え。不正な値は 400。変更前の設定は 20 世代まで自動保存</td></tr>
+    <tr><td>再起動</td><td><code>POST /admin/restart</code></td><td>Ollama を即時再起動。<code>?when=idle</code> を付けると処理が途切れてから再起動</td></tr>
+    <tr><td>ログ</td><td><code>GET /admin/logs?file=governor&amp;lines=200</code></td><td><code>file</code> は governor または ollama。最大 2,000 行</td></tr>
+    <tr><td>モデル追加・削除</td><td><code>POST /api/pull</code>、<code>DELETE /api/delete</code></td><td>Ollama 標準 API（第 3 章）</td></tr>
+  </table>
+  <h4>設定変更の例（PowerShell）</h4>
+<pre><code>$h = @{ Authorization = "Bearer &lt;個人キー&gt;" }; $u = "https://pc2.tail5d3916.ts.net/admin/config"
+$c = Invoke-RestMethod $u -Headers $h          # 取得
+$c.Idle.ContextLength = 12288                   # 変更
+Invoke-RestMethod $u -Method Put -Headers $h -Body ($c | ConvertTo-Json -Depth 6) -ContentType "application/json"</code></pre>
+
+  <h3>7.2 設定項目（config.json）</h3>
+  <table>
+    <tr><th>項目</th><th>既定値</th><th>意味</th><th>遠隔変更</th></tr>
+    <tr><td>ForceMode</td><td>auto</td><td>auto：自動 ／ active：常に作業中 ／ idle：常に離席</td><td>可</td></tr>
+    <tr><td>IdleSeconds</td><td>180</td><td>離席とみなすまでの無操作秒数</td><td>可</td></tr>
+    <tr><td>PollSeconds</td><td>2</td><td>監視周期（秒）</td><td>可</td></tr>
+    <tr><td>Gpu0BusyPercent</td><td>30</td><td>GPU0 がこの使用率以上なら PC 使用中とみなす</td><td>可</td></tr>
+    <tr><td>AiBusyPercent</td><td>15</td><td>AI 用 GPU がこの使用率以上なら処理中とみなす</td><td>可</td></tr>
+    <tr><td>MaxSwitchWaitSeconds</td><td>60</td><td>作業中モードへ戻す際に処理完了を待つ上限</td><td>可</td></tr>
+    <tr><td>GpuTempLimitC</td><td>85</td><td>GPU 温度の上限（℃）</td><td>可</td></tr>
+    <tr><td>RamLimitPercent</td><td>85</td><td>RAM 使用率の上限（%）</td><td>可</td></tr>
+    <tr><td>Active / Idle</td><td>上記 6.2</td><td>各モードの Gpus（[0,1] の部分集合）、ContextLength、KeepAlive、NumParallel</td><td>可</td></tr>
+    <tr><td>MinFreeGB</td><td>30</td><td>C: の空き容量の下限</td><td>不可</td></tr>
+    <tr><td>Host / AdminPort / ProxyPort</td><td>127.0.0.1:11434 / 11500 / 11435</td><td>待ち受けアドレスとポート</td><td>不可</td></tr>
+    <tr><td>ModelsDir</td><td>C:\Users\wakay\LocalAI\models</td><td>モデル保存先</td><td>不可</td></tr>
+    <tr><td>PublicUrl</td><td>https://pc2.tail5d3916.ts.net</td><td>確認メールに載せる URL</td><td>不可</td></tr>
+  </table>
+  <p class="muted">「不可」の項目は、任意の場所への書き込みやシステムドライブの枯渇を防ぐため、PC2 上でのみ変更できます。</p>
+
+  <h3>7.3 PC2 上での保守（管理者のみ）</h3>
+  <table>
+    <tr><th>作業</th><th>方法</th></tr>
+    <tr><td>状態を見る</td><td><code>C:\Users\wakay\LocalAI\status.json</code>、<code>logs\governor.log</code></td></tr>
+    <tr><td>ガバナー一式を再起動</td><td><code>powershell -File C:\Users\wakay\LocalAI\restart.ps1</code>（タスク経由で再起動し、古い Ollama・Caddy は新しいガバナーが片付ける）</td></tr>
+    <tr><td>個人キーを無効化</td><td><code>users.json</code> から該当するメールアドレスの行を削除し、<code>powershell -File C:\Users\wakay\LocalAI\build-caddy.ps1</code> を実行（接続を切らずに反映）</td></tr>
+    <tr><td>利用者を確認</td><td><code>users.json</code>（メールアドレス・氏名・発行日時）、<code>logs\access.log</code> の <code>user_bearer</code>・<code>user_xkey</code> 欄</td></tr>
+    <tr><td>確認メールの送信設定</td><td><code>powershell -File C:\Users\wakay\LocalAI\set-mail.ps1</code>（送信元アドレスとアプリ パスワードを入力し、テストメールを送る）<br><span class="muted">Gmail は通常のログインパスワードを受け付けない（5.7.8／5.7.9）。送信元アカウントで 2 段階認証を有効にし、myaccount.google.com/apppasswords で作った 16 文字のアプリ パスワードを使う。現在の送信元：（管理者の大学メール）</span></td></tr>
+    <tr><td>更新を今すぐ実行</td><td>タスクスケジューラで「LocalAI Update」または「LocalAI Update Apps」を実行。結果は <code>logs\update.log</code></td></tr>
+    <tr><td>学外公開の停止・再開</td><td>管理者 PowerShell で <code>tailscale funnel --https=443 off</code>／<code>tailscale funnel --bg 11435</code></td></tr>
+    <tr><td>SSH で遠隔ログイン</td><td><code>ssh wakay@pc2</code>（推奨。Tailscale の名前なので LAN の番号が変わっても同じ。研究室内では LAN 内を直接通る）<br><code>ssh wakay@100.105.219.116</code>（Tailscale の固定アドレス）／ <code>ssh wakay@192.168.0.228</code>（LAN。DHCP 予約後は固定）</td></tr>
+    <tr><td>SSH トンネルで直接使う</td><td><code>ssh -N -L 11434:127.0.0.1:11434 wakay@100.105.219.116</code> → 手元の <code>http://127.0.0.1:11434</code>（キー不要）</td></tr>
+  </table>
+  <div class="note warn"><b>手動で <code>ollama serve</code> を起動しないでください。</b>GPU の制限がかからない状態で起動するため、ガバナーが検出して停止させます。</div>
+
+  <h3>7.4 SSH による遠隔管理</h3>
+  <p>SSH は管理者（Windows ユーザー <code>wakay</code>）専用です。入口は研究室 LAN と Tailscale の 2 つだけで、インターネットから直接は接続できません。ログイン後のシェルは PowerShell です。</p>
+  <h4>接続元別の方法</h4>
+  <table>
+    <tr><th>接続元</th><th>コマンド</th><th>条件</th></tr>
+    <tr><td>研究室 LAN 内の PC</td><td><code>ssh wakay@192.168.0.228</code></td><td>なし（PC2 の LAN 番号が変わると使えない。DHCP 予約で固定できる）</td></tr>
+    <tr><td>Tailscale を入れた端末（研究室・学内・学外を問わない）</td><td><code>ssh wakay@pc2</code>（推奨）<br><code>ssh wakay@100.105.219.116</code></td><td>端末に Tailscale を入れ、PC2 と同じ Tailscale アカウント（tailnet）でログインする。名前とアドレスは LAN の番号が変わっても同じ。研究室内では LAN 内を直接通る</td></tr>
+    <tr><td>Tailscale を入れられない学外の端末</td><td>—</td><td>接続できない（意図した制限）。Tailscale を入れた端末を使う</td></tr>
+  </table>
+  <p><b>ログイン</b>：ユーザー名は <code>wakay</code>、パスワードは PC2 の Windows サインインのパスワード（Microsoft アカウントのパスワード。PIN は不可）。公開鍵を登録すればパスワードは不要になる。</p>
+
+  <h4>公開鍵の登録（推奨）</h4>
+  <ol>
+    <li>接続する PC で鍵を作る：<code>ssh-keygen -t ed25519</code>（保存先は既定のままでよい）。</li>
+    <li>公開鍵を表示してコピーする：Windows は <code>type $env:USERPROFILE\.ssh\id_ed25519.pub</code>、Mac・Linux は <code>cat ~/.ssh/id_ed25519.pub</code>。</li>
+    <li>PC2 の管理者 PowerShell で登録する（wakay は管理者グループなので、ユーザーフォルダではなく次のファイルに入れる）：<br><code>Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value '&lt;コピーした 1 行&gt;'</code></li>
+    <li>接続する PC から <code>ssh wakay@pc2</code> を実行し、パスワードを聞かれずに入れることを確かめる。</li>
+    <li>（任意）パスワードでのログインを止める。<b>鍵で入れることを確かめてから</b>、PC2 の管理者 PowerShell で実行する：<br><code>(Get-Content C:\ProgramData\ssh\sshd_config) -replace '^PasswordAuthentication yes','PasswordAuthentication no' | Set-Content C:\ProgramData\ssh\sshd_config; Restart-Service sshd</code></li>
+  </ol>
+  <h4>接続設定の例（接続する PC の ~/.ssh/config）</h4>
+<pre><code>Host pc2
+    HostName pc2
+    User wakay
+    IdentityFile ~/.ssh/id_ed25519
+    # 次の行を有効にすると、ssh pc2 の間は手元の 11434 番で Ollama を直接使える
+    # LocalForward 11434 127.0.0.1:11434</code></pre>
+  <p>これで <code>ssh pc2</code> だけで接続できます。</p>
+
+  <h4>SSH でできる主な操作</h4>
+  <table>
+    <tr><th>操作</th><th>コマンド（PC2 上の PowerShell）</th></tr>
+    <tr><td>状態を見る</td><td><code>Get-Content C:\Users\wakay\LocalAI\status.json</code></td></tr>
+    <tr><td>ログを追いかける</td><td><code>Get-Content C:\Users\wakay\LocalAI\logs\governor.log -Tail 50 -Wait</code>（Ctrl+C で終了）</td></tr>
+    <tr><td>GPU の様子</td><td><code>nvidia-smi</code></td></tr>
+    <tr><td>モデルの一覧・追加・削除</td><td><code>ollama list</code>／<code>ollama pull &lt;モデル&gt;</code>／<code>ollama rm &lt;モデル&gt;</code>（PC2 上の ollama コマンドはキー不要）</td></tr>
+    <tr><td>読み込み中のモデル</td><td><code>ollama ps</code></td></tr>
+    <tr><td>ガバナー一式の再起動</td><td><code>powershell -File C:\Users\wakay\LocalAI\restart.ps1</code></td></tr>
+    <tr><td>更新を今すぐ実行</td><td><code>Start-ScheduledTask 'LocalAI Update'</code>、結果は <code>logs\update.log</code></td></tr>
+    <tr><td>個人キーの無効化</td><td>users.json から該当行を削除し、<code>powershell -File C:\Users\wakay\LocalAI\build-caddy.ps1</code></td></tr>
+    <tr><td>利用状況</td><td><code>Get-Content C:\Users\wakay\LocalAI\logs\access.log -Tail 20</code>（user_bearer・user_xkey 欄が利用者）</td></tr>
+    <tr><td>PC2 の再起動</td><td><code>Restart-Computer -Force</code>（ログオンなしで全サービスが自動で復帰する）</td></tr>
+  </table>
+  <p class="muted">管理者権限が必要な操作（sshd の設定変更、<code>tailscale funnel</code> の切り替えなど）が SSH 上で権限エラーになる場合は、PC2 本体の管理者 PowerShell で行う。</p>
+
+  <h4>SSH トンネルで Ollama を直接使う（管理者向け）</h4>
+<pre><code>ssh -N -L 11434:127.0.0.1:11434 wakay@pc2
+# 別のウィンドウで（キー不要。手元の ollama コマンドもそのまま使える）
+curl http://127.0.0.1:11434/api/tags
+$env:OLLAMA_HOST = "127.0.0.1:11434"; ollama list</code></pre>
+  <p class="muted">トンネル経由の利用は Caddy を通らないため、アクセスログには残らない。</p>
+
+  <h4>ファイルのやり取り・エディタからの接続</h4>
+<pre><code># PC2 からログを取ってくる
+scp wakay@pc2:C:/Users/wakay/LocalAI/logs/access.log .
+# 編集した設定を PC2 に戻す（保存すると自動で反映）
+scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
+  <p>VS Code の拡張機能「Remote - SSH」で接続先 <code>pc2</code> を選ぶと、PC2 の <code>C:\Users\wakay\LocalAI</code> をそのまま開いて編集できます。</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section>
+  <h2>8. セキュリティと学内規程</h2>
+  <h3>8.1 アクセス制御の一覧</h3>
+  <table>
+    <tr><th>入口</th><th>許可する送信元</th><th>認証</th><th>できること</th></tr>
+    <tr><td>443（Funnel、HTTPS）</td><td>インターネット全体</td><td>個人キー（/portal はキー不要、大学メール限定）</td><td>推論、モデル管理、設定変更、再起動、ログ閲覧</td></tr>
+    <tr><td>11435（AI API、HTTP）</td><td>133.42.0.0/16、研究室 LAN</td><td>個人キー</td><td>同上</td></tr>
+    <tr><td>22（SSH）</td><td>研究室 LAN、Tailscale</td><td>Windows アカウント（現在はパスワード可）</td><td>PC2 の全操作（管理者のみ）</td></tr>
+    <tr><td>11434 / 11500</td><td>PC2 自身のみ</td><td>—</td><td>内部用</td></tr>
+  </table>
+  <h3>8.2 既知のリスクと対策</h3>
+  <table>
+    <tr><th>リスク</th><th>現状と対策</th></tr>
+    <tr><td>インターネットへの露出</td><td>発行ページと API がインターネットから見える。API は個人キーなしでは 401。発行は大学メールでの受信確認が必須で、申請回数も制限している。</td></tr>
+    <tr><td>キーの漏洩</td><td>Funnel 経由は HTTPS で暗号化される。研究室 LAN 内の直接接続（HTTP）は暗号化されない。漏洩時は本人が再発行するか、管理者が無効化する。</td></tr>
+    <tr><td>キー保持者による設定変更</td><td>全員が設定を変えられる（運用方針）。変更はログに記録され、変更前の設定は自動保存される。誰が変更したかは access.log の利用者欄で分かる。</td></tr>
+    <tr><td>大学のメール以外での成りすまし</td><td>大学のメールアドレスを受信できる人しかキーを得られない。卒業・退職者のアドレスが残っている場合はキーを得られるため、必要に応じて users.json を見直す。</td></tr>
+    <tr><td>Tailscale 上の他端末</td><td>Tailscale ネットワークには管理者以外の端末も参加しており、SSH のログイン画面までは届く。公開鍵を登録してパスワードでのログインを無効化することを推奨。</td></tr>
+    <tr><td>Ollama 自体の脆弱性</td><td>Ollama は 127.0.0.1 のみで待ち受け、外部からは Caddy 経由でのみ到達する。Ollama は定期的に更新する。</td></tr>
+  </table>
+
+  <h3>8.3 和歌山大学ネットワーク利用規程との関係</h3>
+  <p>「和歌山大学教育機構学術情報センターネットワーク利用規程」（法人和歌山大学規程第 1203 号、最終改正 令和 5 年 6 月 23 日）を確認した結果は次のとおりです。</p>
+  <table>
+    <tr><th>条文</th><th>内容</th><th>本機との関係</th></tr>
+    <tr><td>第 3 条</td><td>端末にはセンターから取得した正式な IP アドレスを用いる。ただし、ルータ等によりプライベートアドレスを用いる場合はこの限りでない。</td><td>PC2 は研究室ルーター配下のプライベートアドレスを使用しており、条文上の例外に該当する。</td></tr>
+    <tr><td>第 4 条 (1)</td><td>営利を目的とした行為の禁止（共同研究等を除く）</td><td>研究・教育目的の非営利利用に限る。</td></tr>
+    <tr><td>第 4 条 (4)</td><td>知的財産権の侵害の禁止</td><td>Qwen3 は Apache 2.0 ライセンス。新しいモデルを追加する際は各ライセンスを確認する。</td></tr>
+    <tr><td>第 4 条 (8)</td><td>ファイル共有ソフトウェアの利用禁止（教職員監督下の研究目的を除く）</td><td>本機は推論 API であり、ファイル共有ソフトには当たらないと考えられる。</td></tr>
+    <tr><td>第 4 条 (11)・第 8 条</td><td>その他センター長が不適当と認める行為の禁止／必要な事項はセンター長が定める</td><td>サービスの提供について、規程本体に申請手続きの定めはない。</td></tr>
+    <tr><td>第 5 条</td><td>OS・アプリの更新とウイルス対策の維持</td><td>Windows Update、Ollama・Caddy の更新を継続する。</td></tr>
+  </table>
+</section>
+
+<!-- ============ 9 ============ -->
+<section>
+  <h2>9. トラブルシューティング</h2>
+  <table>
+    <tr><th>症状</th><th>原因と対処</th></tr>
+    <tr><td>401 unauthorized</td><td>キーが違う、ヘッダー名の誤り、または再発行で古いキーが無効になった。<code>Authorization: Bearer &lt;個人キー&gt;</code> の形式を確認し、必要なら /portal で再発行する。</td></tr>
+    <tr><td>確認メールが届かない</td><td>迷惑メールフォルダを確認。大学のアドレス（@wakayama-u.ac.jp・@g.wakayama-u.jp）以外は受け付けない。1 時間に 3 回を超えると 429 になる。</td></tr>
+    <tr><td>「リンクが無効です」</td><td>30 分の期限切れ、使用済み、または PC2 の再起動で無効になった。もう一度申請する。</td></tr>
+    <tr><td>接続できない（タイムアウト）</td><td>PC2 の電源断・ネットワーク断、または Funnel の停止。管理者に連絡。</td></tr>
+    <tr><td>応答本文が空</td><td>Qwen3 の思考に出力上限を使い切った。<code>max_tokens</code> を増やすか <code>/no_think</code> を付ける。</td></tr>
+    <tr><td>処理が途中で切れた</td><td>モード切替や遠隔再起動で Ollama が再起動した。再送する。</td></tr>
+    <tr><td>非常に遅い</td><td>他の人が使用中（順番待ち）、作業中モードで大きなモデルを使っている、または初回読込中。<code>/admin/status</code> で状態を確認。</td></tr>
+    <tr><td>日本語が文字化け</td><td>PowerShell 5.1 の表示の問題。2.6 節の方法か PowerShell 7 を使う。</td></tr>
+    <tr><td>モデルのダウンロードが失敗</td><td>C: の空きが 30 GB 未満で自動中断された可能性。不要なモデルを削除する。</td></tr>
+    <tr><td>PC2 の動作が重い（管理者）</td><td><code>status.json</code> でモードを確認。作業中モードで GPU0 が使われていないか、設定（Active.Gpus）が変更されていないかを確認。</td></tr>
+  </table>
+</section>
+
+<!-- ============ 10 ============ -->
+<section>
+  <h2>10. 付録</h2>
+  <h3>10.1 ファイル一覧（C:\Users\wakay\LocalAI）</h3>
+  <table>
+    <tr><th>ファイル</th><th>内容</th></tr>
+    <tr><td>governor.ps1</td><td>ガバナー本体（モード制御・安全装置・Caddy 監視）</td></tr>
+    <tr><td>admin.ps1</td><td>遠隔管理 API（ガバナーが読み込む）</td></tr>
+    <tr><td>portal.ps1</td><td>個人キー発行ページと確認メール送信（ガバナーが読み込む）</td></tr>
+    <tr><td>input-monitor.ps1</td><td>ログオン中の操作検知（input.json に出力）</td></tr>
+    <tr><td>build-caddy.ps1</td><td>users.json から Caddyfile を生成し、Caddy を無停止で再読込</td></tr>
+    <tr><td>update.ps1 / update-apps.ps1</td><td>毎日の自動更新（AI 基盤とモデル／その他のアプリ）</td></tr>
+    <tr><td>set-mail.ps1</td><td>確認メールの送信アカウント設定（テストメール送信付き）</td></tr>
+    <tr><td>mail-lib.ps1</td><td>SMTP 送信処理（STARTTLS・TLS 1.2・UTF-8。.NET の SmtpClient はこの環境の Gmail で動作しないため自作）</td></tr>
+    <tr><td>config.json</td><td>設定。保存すると自動で反映</td></tr>
+    <tr><td>config-backups\</td><td>遠隔変更前の設定（20 世代）</td></tr>
+    <tr><td>users.json</td><td>発行済みの個人キー（本人のみ閲覧可）</td></tr>
+    <tr><td>mail.json</td><td>送信用メールアカウント（パスワードは DPAPI で暗号化、本人のみ閲覧可）</td></tr>
+    <tr><td>Caddyfile</td><td>Caddy 設定（キーを含むため本人のみ閲覧可）</td></tr>
+    <tr><td>restart.ps1</td><td>ガバナー一式の再起動</td></tr>
+    <tr><td>setup-ssh.ps1 / setup-firewall-proxy.ps1 / setup-tasks.ps1</td><td>初期設定用（管理者権限で実行済み）</td></tr>
+    <tr><td>status.json / input.json</td><td>現在の状態（2 秒ごと）／無操作時間（1 秒ごと）</td></tr>
+    <tr><td>logs\</td><td>governor.log、ollama.log、caddy.log、access.log、update.log</td></tr>
+    <tr><td>models\</td><td>モデル本体（現在 7.2 GB）</td></tr>
+    <tr><td>bin\caddy.exe</td><td>Caddy 本体</td></tr>
+    <tr><td>backup\</td><td>無効化した Ollama トレイの自動起動ショートカット、廃止した共通キー方式のファイル</td></tr>
+  </table>
+
+  <h3>10.2 未完了事項（2026-12-10 時点）</h3>
+  <table>
+    <tr><th>項目</th><th>状況</th></tr>
+        <tr><td>BIOS の電源復帰設定</td><td>Restore on AC/Power Loss を Power On にする（6.8 節）。</td></tr>
+    <tr><td>PC2 の LAN アドレス固定（DHCP 予約）</td><td>ルーター（TP-Link 製と推定、http://192.168.0.1）の管理画面で行う：詳細設定 → ネットワーク → DHCP サーバー（旧画面では左メニュー「DHCP」）→ アドレス予約 → 追加。MAC <code>70-85-C2-F2-F8-CE</code>、IP <code>192.168.0.228</code>、説明 PC2 → 保存・有効。現在と同じ番号なので接続は切れない。Funnel・Tailscale 経由の利用と <code>ssh wakay@pc2</code> には影響しない。</td></tr>
+    <tr><td>SSH のパスワードログイン</td><td>有効。公開鍵登録後に無効化する。</td></tr>
+    <tr><td>完了済み</td><td>スリープ無効化、ログオン不要の自動起動、毎日の自動更新（初回実行で動作確認済み）、個人キー方式、確認メールの送信設定（発行まで確認済み）、HTTPS での学外公開、共通キーの廃止（ルーターのポート転送は不要になった）</td></tr>
+  </table>
+
+  <h3>10.3 一式 zip の内容と復元手順</h3>
+  <p>「LocalAI-PC2-一式.zip」には、本機を再構築するのに必要なものをすべて収めています。秘密情報と再取得できる大容量データは含めていません。</p>
+  <table>
+    <tr><th>フォルダ</th><th>内容</th></tr>
+    <tr><td>docs\</td><td>本書（PDF）とその原稿（HTML）</td></tr>
+    <tr><td>scripts\</td><td>ガバナー・管理口・発行ページ・メール送信・操作検知・Caddy 設定生成・自動更新・再起動・各種初期設定スクリプト</td></tr>
+    <tr><td>config\</td><td>config.json（現在の設定）、users.template.json（空の利用者一覧）</td></tr>
+    <tr><td>tasks\</td><td>タスクスケジューラ 4 件の定義（XML）</td></tr>
+    <tr><td>bin\</td><td>caddy.exe（Apache 2.0）</td></tr>
+    <tr><td>README.txt</td><td>内容と復元手順の要約</td></tr>
+  </table>
+  <p><b>含めていないもの</b>：モデル本体（7.2 GB、<code>ollama pull</code> で再取得）、発行済みの個人キー（users.json）、メール送信の認証情報（mail.json。暗号化はこの PC でしか解けない）、キーを含む Caddyfile（build-caddy.ps1 が再生成）、ログ、状態ファイル。</p>
+  <h4>復元手順（Windows、ユーザー wakay の場合）</h4>
+  <ol>
+    <li>Ollama（<code>winget install Ollama.Ollama</code>）と Tailscale を入れ、Tailscale にログインする。Startup フォルダの Ollama.lnk は削除する。</li>
+    <li>zip の scripts\・config\・bin\ の中身を <code>C:\Users\wakay\LocalAI\</code> に置き、config\users.template.json を users.json に改名する。</li>
+    <li>管理者 PowerShell で setup-ssh.ps1 → setup-firewall-proxy.ps1 → setup-tasks.ps1 → setup-update-apps.ps1 の順に実行する（タスク登録・Funnel 公開・Tailscale 自動更新まで行われる）。</li>
+    <li><code>powershell -File C:\Users\wakay\LocalAI\build-caddy.ps1</code> で Caddyfile を作り、<code>set-mail.ps1</code> でメール送信を設定する。</li>
+    <li><code>ollama pull qwen3:4b</code>、<code>ollama pull qwen3:8b</code> でモデルを取得し、電源設定でスリープを「なし」にする。</li>
+  </ol>
+  <p class="muted">別のユーザー名や PC で使う場合は、スクリプト内の <code>C:\Users\wakay</code> と config.json の PublicUrl を書き換える。</p></section>
+
+</body>
+</html>

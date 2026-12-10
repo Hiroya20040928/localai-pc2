@@ -1,0 +1,9 @@
+bin/
+*.exe
+users.json
+mail.json
+Caddyfile
+logs/
+models/
+status.json
+input.json

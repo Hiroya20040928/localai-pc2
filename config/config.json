@@ -1,0 +1,33 @@
+{
+    "ForceMode":  "auto",
+    "IdleSeconds":  180,
+    "PollSeconds":  2,
+    "Gpu0BusyPercent":  30,
+    "AiBusyPercent":  15,
+    "MaxSwitchWaitSeconds":  60,
+    "GpuTempLimitC":  85,
+    "RamLimitPercent":  85,
+    "Active":  {
+                   "Gpus":  [
+                                1
+                            ],
+                   "ContextLength":  8192,
+                   "KeepAlive":  "5m",
+                   "NumParallel":  1
+               },
+    "Idle":  {
+                 "Gpus":  [
+                              0,
+                              1
+                          ],
+                 "ContextLength":  16384,
+                 "KeepAlive":  "10m",
+                 "NumParallel":  1
+             },
+    "Host":  "127.0.0.1:11434",
+    "ModelsDir":  "C:\\Users\\wakay\\LocalAI\\models",
+    "AdminPort":  11500,
+    "ProxyPort":  11435,
+    "MinFreeGB":  30,
+    "PublicUrl":  "https://pc2.tail5d3916.ts.net"
+}
