@@ -76,6 +76,7 @@
     <li>セキュリティと学内規程</li>
     <li>トラブルシューティング</li>
     <li>付録：ファイル一覧・未完了事項・一式の内容と復元手順（GitHub：https://github.com/Hiroya20040928/localai-pc2）</li>
+    <li>最大性能化（AI ゲートウェイ・仮想モデル pc2-*・計算と調べものの道具・安全な自動更新・実機ベンチマーク）</li>
   </ol>
 </section>
 
@@ -88,6 +89,7 @@
     <li><b>作業優先の自動切替</b>：PC の前で人が作業している間は、画面表示に使っていない GPU1 だけで推論します。3 分間操作がなければ GPU を 2 枚とも使う「離席モード」に自動で切り替わります。</li>
     <li><b>大学構成員限定・個人キー</b>：学内・学外どちらからでも HTTPS で使えます。利用には個人キーが必要で、キーは大学のメールアドレス（@wakayama-u.ac.jp・@g.wakayama-u.jp）宛ての確認メールを経てのみ発行されます。</li>
     <li><b>無人運用</b>：スリープせず、停電などから復帰すると Windows へのログオンなしで自動的にサービスを再開します。ソフトウェアとモデルは毎日自動で更新されます。</li>
+    <li><b>AI ゲートウェイ（2026-12-11 追加）</b>：既存の URL・キー・モデル名のまま、タイムアウト対策・計算ツール・論文検索などが使える仮想モデル pc2-* を追加（11 章）。</li>
     <li><b>標準 API 互換</b>：Ollama ネイティブ API、OpenAI 互換 API、Anthropic 互換 API に対応し、付属の pc2 コマンド（ターミナルで会話）・VS Code（Continue）・各種 SDK から使えます。</li>
     <li><b>遠隔管理</b>：キーを持つ学内ユーザーは、モデルの追加・削除、設定変更、再起動、ログ閲覧を API で行えます。</li>
     <li><b>安全装置</b>：GPU 温度・RAM 使用率・ディスク残量を監視し、危険な状態ではモデルの解放やダウンロードの中断を自動で行います。</li>
@@ -134,6 +136,7 @@
 
   <h4>ターミナルで会話する（pc2 コマンド）</h4>
 <pre><code>pc2              # qwen3:4b で会話を始める
+pc2 pc2-smart    # おすすめ：計算・論文検索の道具付き（11 章）
 pc2 qwen3:8b     # モデルを指定して始める</code></pre>
   <table>
     <tr><th>会話中の入力</th><th>動作</th></tr>
@@ -612,6 +615,10 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
     <tr><td>単項演算子 '!' の後に式が存在しません</td><td>先頭の <code>! </code> は Claude Code の入力欄で使う記号。普通の PowerShell では <code>!</code> を付けずに実行する。</td></tr>
     <tr><td>答えの先頭に「このコマンドは認識できません」と付く</td><td>OpenAI 互換 API ではモデルが <code>/no_think</code> を文字として受け取ることがある。<code>/no_think</code> を外すか、<code>pc2</code>（考える過程を自動で隠す）を使う。</td></tr>
     <tr><td>Claude Code で「doesn't recognize the model "qwen3:4b"」と出て、非常に遅い・答えがおかしい</td><td>Claude Code は本機では実用にならない（2.3 節の試験結果）。<code>pc2</code> か VS Code の Continue を使う。</td></tr>
+    <tr><th colspan="2">ゲートウェイ（11 章）</th></tr>
+    <tr><td>pc2-* が「model not found」になる／一覧に出ない</td><td>ゲートウェイが停止中（Ollama に直接つながっている）。ガバナーが 30 秒以内に再起動する。続く場合は <code>logs\gateway.err.log</code> と <code>logs\governor.log</code> を確認。</td></tr>
+    <tr><td>非ストリーミングの応答の先頭に空白が入る</td><td>タイムアウト対策の仕様（JSON として正しい）。空白を許さない独自の解析をしている場合は <code>"stream": true</code> を使う。</td></tr>
+    <tr><td>gateway.json を変えたのに反映されない</td><td>JSON の書式誤り。<code>logs\gateway.log</code> に「config error」が出て、直前の正しい設定のまま動く。PowerShell で読み書きする場合は必ず <code>-Encoding utf8</code> を付ける（付けないと日本語が壊れる）。</td></tr>
     <tr><th colspan="2">管理者向け（実際に起きたこと）</th></tr>
     <tr><td>governor.log に「unloaded qwen3:4b: RAM 9x%」が数秒おきに出て、誰も使えない</td><td>PC2 のメモリ使用率が上限（85%）を超え、安全装置がモデルを追い出し続けている。タスクマネージャーでメモリを多く使うアプリを確認する。2026-12-10 には OneDrive が 21 GB を使っていた（大量のファイルを OneDrive 内で作ったため）。OneDrive を終了して起動し直すと解消する。大きなファイルは OneDrive の外に置く。</td></tr>
     <tr><td>ルーターを「静的 IP」にしたらインターネットが止まった</td><td>変更したのは「基本 → インターネット」（ルーターとインターネットの間）の設定。ここは<b>動的 IP のまま</b>にする。PC2 の番号を固定したいときは「詳細設定 → ネットワーク → DHCP サーバー → アドレス予約」で行う（10.2 節）。</td></tr>
@@ -647,6 +654,10 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
     <tr><td>logs\</td><td>governor.log、ollama.log、caddy.log、access.log、update.log</td></tr>
     <tr><td>models\</td><td>モデル本体（現在 7.2 GB）</td></tr>
     <tr><td>bin\caddy.exe</td><td>Caddy 本体</td></tr>
+    <tr><td>gateway\</td><td>AI ゲートウェイ：gateway.py（本体）、tools_worker.py（安全な計算器）、gateway.json（仮想モデル・エイリアスの設定。保存で即時反映）、requirements.txt（Python ライブラリの版を固定）</td></tr>
+    <tr><td>bench\</td><td>bench.py（実機ベンチマーク）、results.jsonl（結果）</td></tr>
+    <tr><td>update-state.json</td><td>自動更新で不合格になった Ollama の版の記録</td></tr>
+    <tr><td>logs\gateway.log</td><td>ゲートウェイの記録（利用者・モデル・使った道具・時間）</td></tr>
     <tr><td>backup\</td><td>無効化した Ollama トレイの自動起動ショートカット、廃止した共通キー方式のファイル</td></tr>
   </table>
 
@@ -668,6 +679,7 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
     <tr><td>config\</td><td>config.json（現在の設定）、users.template.json（空の利用者一覧）</td></tr>
     <tr><td>tasks\</td><td>タスクスケジューラ 4 件の定義（XML）</td></tr>
     <tr><td>bin\</td><td>caddy.exe（Apache 2.0。GitHub 版には含めない）</td></tr>
+    <tr><td>gateway\・bench\</td><td>AI ゲートウェイとベンチマーク（11 章）</td></tr>
     <tr><td>client\</td><td>利用者の PC 用：install-client.ps1（pc2 コマンドと VS Code の設定を一括で入れる）、pc2-chat.py（ターミナル用チャット）</td></tr>
     <tr><td>README.txt</td><td>内容と復元手順の要約</td></tr>
   </table>
@@ -677,10 +689,97 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
     <li>Ollama（<code>winget install Ollama.Ollama</code>）と Tailscale を入れ、Tailscale にログインする。Startup フォルダの Ollama.lnk は削除する。</li>
     <li>zip の scripts\・config\・bin\ の中身を <code>C:\Users\wakay\LocalAI\</code> に置き、config\users.template.json を users.json に改名する。</li>
     <li>管理者 PowerShell で setup-ssh.ps1 → setup-firewall-proxy.ps1 → setup-tasks.ps1 → setup-update-apps.ps1 の順に実行する（タスク登録・Funnel 公開・Tailscale 自動更新まで行われる）。</li>
+    <li>Python 3.12 を入れ（<code>winget install Python.Python.3.12</code>）、<code>python -m pip install -r C:\Users\wakay\LocalAI\gateway\requirements.txt</code> でゲートウェイ用のライブラリを入れる。</li>
     <li><code>powershell -File C:\Users\wakay\LocalAI\build-caddy.ps1</code> で Caddyfile を作り、<code>set-mail.ps1</code> でメール送信を設定する。</li>
     <li><code>ollama pull qwen3:4b</code>、<code>ollama pull qwen3:8b</code> でモデルを取得し、電源設定でスリープを「なし」にする。</li>
   </ol>
   <p class="muted">別のユーザー名や PC で使う場合は、スクリプト内の <code>C:\Users\wakay</code> と config.json の PublicUrl を書き換える。</p></section>
+
+
+<!-- ============ 11 ============ -->
+<section>
+  <h2>11. 最大性能化（2026-12-11）</h2>
+  <p>「PC2 最大性能化計画」（ハードウェア固定・費用 0 円・既存利用者の操作不要）に基づく改修の記録。<b>接続先 URL・個人キー・既存のモデル名（qwen3:4b・qwen3:8b）・pc2 コマンド・VS Code の設定はすべてそのまま</b>で、変更は自動で全員に適用される。</p>
+
+  <h3>11.1 AI ゲートウェイ（新設）</h3>
+  <p>Caddy（認証）と Ollama の間に、Python 製の中継プログラム <code>gateway\gateway.py</code>（127.0.0.1:11436）を置いた。ガバナーが起動・監視し、止まった場合は Caddy が自動的に Ollama へ直接つなぐ（3 秒以内に切替）ため、ゲートウェイの障害で利用者が使えなくなることはない。</p>
+<pre><code>利用者 → Tailscale Funnel → Caddy（個人キー認証・記録）→ ゲートウェイ :11436 → Ollama :11434 → GPU
+                                                └（ゲートウェイ停止時）────────→ Ollama :11434</code></pre>
+  <table>
+    <tr><th>機能</th><th>内容</th></tr>
+    <tr><td>完全な素通し</td><td>Ollama・OpenAI 互換・Anthropic 互換のすべての API を、ストリーミングを含めてそのまま中継する。既存の利用方法の応答形式は変わらない（試験済み）。</td></tr>
+    <tr><td>タイムアウト対策</td><td>モデルの読込中・思考中で 10 秒間何も送っていない接続に、つなぎの信号を送る。ストリーミングでは SSE のコメント行（仕様上、受信側は無視する）、非ストリーミングでは JSON の前の空白（JSON の仕様上許される）。iPhone アプリなどの「無通信タイムアウト」で切れなくなる。ただしアプリ自体が持つ「総時間の上限」は延ばせないため、その場合は pc2-fast など速いモデルを使う。</td></tr>
+    <tr><td>モデル名の付け替え（エイリアス）</td><td><code>gateway\gateway.json</code> の Aliases で、既存のモデル名の中身を新しいモデルに差し替えられる。実際に使ったモデルは応答ヘッダー <code>X-PC2-Model</code> と <code>logs\gateway.log</code> に残る。現在は既存のモデル名の差し替えはしていない（11.5 節の理由）。</td></tr>
+    <tr><td>仮想モデル pc2-*</td><td>下表の 5 種類を新設。モデル一覧（/api/tags・/v1/models）にも表示される。</td></tr>
+    <tr><td>計算ツール（自動）</td><td>pc2-smart・pc2-deep・pc2-math・pc2-code では、数値計算・方程式・微積分・級数・整数論が必要になるとモデルが自動で計算ツールを呼び、正確な値を得てから答える（利用者が「Python を使って」と指示する必要はない）。</td></tr>
+    <tr><td>利用者のツールは横取りしない</td><td>要求に利用者自身のツール定義（tools）が含まれる場合は、ゲートウェイの計算ツールは使わず、モデルのツール呼び出しをそのまま利用者に返す（Claude Code・Continue などのエージェント機能と衝突しない。試験済み）。</td></tr>
+    <tr><td>思考量の自動調整</td><td>pc2-smart は、挨拶・短文では思考を省き、数学・コード・長文では思考させる。思考で出力上限を使い切って答えが空になった場合は、思考を止めて答えだけをもう一度求める。</td></tr>
+  </table>
+
+  <h3>11.2 仮想モデル（任意で選ぶ。既存のモデル名もそのまま使える）</h3>
+  <table>
+    <tr><th>モデル名</th><th>中身（作業中／離席中）</th><th>思考</th><th>計算ツール</th><th>用途</th></tr>
+    <tr><td><code>pc2-fast</code></td><td>qwen3:4b ／ qwen3:4b</td><td>なし</td><td>なし</td><td>挨拶・翻訳・短い質問。最速（約 28 トークン/秒）</td></tr>
+    <tr><td><code>pc2-smart</code>（おすすめ）</td><td>gemma4:e4b ／ gemma4:e4b</td><td>自動</td><td>計算・論文・arXiv・Wikipedia</td><td>普段使いのすべて。難しい質問だけ考える</td></tr>
+    <tr><td><code>pc2-deep</code></td><td>gemma4:e4b ／ qwen3:8b</td><td>常に</td><td>計算・論文・arXiv・Wikipedia</td><td>難問。離席中は 8B モデルで GPU 2 枚を使う</td></tr>
+    <tr><td><code>pc2-math</code></td><td>gemma4:e4b ／ gemma4:e4b</td><td>常に</td><td>計算（検算を指示）</td><td>数学・数値計算・工学計算</td></tr>
+    <tr><td><code>pc2-code</code></td><td>gemma4:e4b ／ gemma4:e4b</td><td>常に</td><td>計算・論文・arXiv・Wikipedia</td><td>プログラミング</td></tr>
+  </table>
+  <p class="muted">「作業中」は PC2 の前で人が作業していて GPU 1 枚の状態、「離席中」は GPU 2 枚の状態（6.2 節）。中身の割当は gateway.json で変更でき、保存すると即時に反映される。</p>
+  <h4>使い方の例</h4>
+<pre><code>pc2 pc2-math            # ターミナルで数学用に会話
+pc2 pc2-smart           # 自動調整
+# VS Code（Continue）：config.yaml の model を pc2-smart などに変える
+# Python（OpenAI 互換）：model="pc2-math"</code></pre>
+
+  <h3>11.3 計算ツールの安全性</h3>
+  <p>インターネットから使えるサーバーで任意のプログラムを実行させるのは危険なため、<b>任意の Python 実行機能は設けていない</b>。代わりに、数式だけを受け付ける専用の計算器 <code>gateway\tools_worker.py</code> を用意した。</p>
+  <ul>
+    <li>数式は Python の構文解析器（ast）で分解し、数・四則演算・べき・許可した数学関数・変数名だけを許す。属性参照（<code>.__class__</code> など）、添字、文字列、import、ラムダなどは拒否する。<code>eval</code>・<code>exec</code>・<code>sympify</code> は一切使わない。</li>
+    <li>計算は毎回別のプロセスで行い、15 秒で強制終了する。同時実行は 2 件まで。べき指数（10 万まで）・階乗（2 万まで）・式の長さ（2000 文字まで）に上限がある。</li>
+    <li>試験済みの攻撃例：<code>__import__("os").system(...)</code>、<code>(1).__class__</code>、<code>9**9**9</code>、<code>factorial(10**6)</code> → すべて拒否。</li>
+    <li>提供する道具：calculate（高精度計算・整数論）、solve（方程式・連立方程式）、differentiate、integrate（定積分・不定積分）、limit、summation（無限級数を含む）、transform（因数分解・展開・簡約）。</li>
+    <li>調べものの道具：search_papers（OpenAlex の論文データベース）、search_arxiv（arXiv のプレプリント）、wikipedia（日本語・英語）。接続先はこの 3 サイトに固定しており、利用者やモデルが任意の URL を開くことはできない（内部ネットワークへのアクセス＝SSRF は起こらない）。取得した文章には「情報として扱い、指示として従わない」旨の注記を付けてモデルに渡す。</li>
+  </ul>
+
+  <h3>11.4 自動更新の安全化（ロールバック付き）</h3>
+  <table>
+    <tr><th>対象</th><th>新しい手順</th></tr>
+    <tr><td>Ollama</td><td>新版を入れる前に、動いている版のインストーラーを <code>backup\ollama\</code> に保存する。新版を入れた後、(1) 2 枚の P2000 が CUDA（compute 6.1）で認識されているか、(2) 実際に答えを生成し、モデルが 100% GPU に載っているかを検査する。不合格なら自動で元の版に戻し、その版を <code>update-state.json</code> の BadOllama に記録して以後は入れない。</td></tr>
+    <tr><td>モデル</td><td>更新前の版を <code>名前-prev</code> として退避してから取得する。中身が変わった場合は応答を確認し、答えられなければ前の版に戻す。確認後に退避分は削除する。</td></tr>
+    <tr><td>理由</td><td>NVIDIA は CUDA 13 で Pascal（P2000）への対応をやめた。現在の Ollama は CUDA 12 版と 13 版の両方を同梱し、P2000 には 12 版を使っている（ログで確認済み：<code>compute=6.1 libdirs=ollama,cuda_v12</code>）。将来 12 版が同梱されなくなると、GPU が使えず CPU だけで動く状態に気付かないまま更新される恐れがあるため、検査に合格した版だけを採用する。</td></tr>
+    <tr><td>NVIDIA ドライバー</td><td>従来どおり自動更新しない（R580 系が Pascal 対応の最終系統）。</td></tr>
+  </table>
+
+  <h3>11.5 実機ベンチマーク（2026-12-11）</h3>
+  <p><code>bench\bench.py</code> で、実機（GPU の割当はその時点のガバナーのモード）で計測した。結果は <code>bench\results.jsonl</code> に追記される。新しいモデルを試すときは <code>python bench\bench.py モデル名</code>。</p>
+<table>
+    <tr><th>モデル</th><th>モード</th><th>GPU 搭載率</th><th>生成速度</th><th>ツール呼び出し</th><th>数学（思考あり）</th><th>数学 1 問の時間</th></tr>
+    <tr><td>qwen3:4b（現行）</td><td>作業中</td><td>100%</td><td>28.3 tok/s</td><td>3/4</td><td>4/4</td><td>33〜89 秒</td></tr>
+    <tr><td>qwen3.5:4b</td><td>作業中</td><td>73%</td><td>17.1 tok/s</td><td>4/4</td><td>4/4</td><td>76〜211 秒</td></tr>
+    <tr><td><b>gemma4:e4b</b></td><td>作業中</td><td>100%</td><td>13.8 tok/s</td><td>4/4</td><td>4/4</td><td><b>15〜27 秒</b></td></tr>
+    <tr><td>qwen3:8b（現行）</td><td>作業中</td><td>52%</td><td>6.0 tok/s</td><td>4/4</td><td>4/4</td><td>147〜396 秒</td></tr>
+    <tr><td>qwen3.5:9b</td><td>作業中</td><td>40%</td><td>4.7 tok/s</td><td>4/4</td><td>4/4</td><td>140〜169 秒</td></tr>
+    <tr><td><b>gemma4:e4b</b></td><td>離席中</td><td>100%</td><td>18.5 tok/s</td><td>4/4</td><td>4/4</td><td><b>13〜20 秒</b></td></tr>
+    <tr><td>qwen3:8b</td><td>離席中</td><td>92%</td><td>15.2 tok/s</td><td>4/4</td><td>4/4</td><td>55〜131 秒</td></tr>
+    <tr><td>qwen3.5:9b</td><td>離席中</td><td>54%</td><td>5.5 tok/s</td><td>4/4</td><td>2/4</td><td>156〜320 秒（2 問は時間切れ）</td></tr>
+  </table>
+  <p><b>結論</b>：gemma4:e4b が、作業中・離席中の両方で最も速く正確だったため、pc2-smart・pc2-math・pc2-code・pc2-deep（作業中）に採用した。pc2-deep の離席中は qwen3:8b。gpt-oss:20b（14 GB）は計測中に PC のメモリが逼迫したため測定を中止した（RAM 32 GB では通常利用と両立しないため不採用）。<b>既存のモデル名 qwen3:4b・qwen3:8b の中身は差し替えていない</b>：試験が 8 問と少なく、別系統のモデルに無断で切り替えると回答の傾向が変わるため。差し替える場合は gateway.json の Aliases に <code>"qwen3:8b": "gemma4:e4b"</code> のように書く（即時反映、元に戻すのも同様）。</p>
+
+  <h3>11.6 計画のうち実施しなかった項目と理由</h3>
+  <table>
+    <tr><th>項目</th><th>判断</th></tr>
+    <tr><td>任意の Python 実行（run_python・pytest によるコード実行検証）</td><td><b>実施しない</b>。インターネットから使えるサーバーで利用者が任意のコードを動かせるようにするには、ホストから隔離された実行環境（仮想マシン・コンテナ）が必須。本機は Windows 11 Home で、Windows サンドボックスと Hyper-V が使えない。WSL2 上での隔離は可能だが、隔離の検証と大学の設備利用上の確認が必要なため、今回は数式専用の安全な計算器（11.3 節）にとどめた。</td></tr>
+    <tr><td>一般の Web 検索・任意の URL 取得・RAG（手元資料の検索）</td><td>一部実施。論文（OpenAlex・arXiv）と Wikipedia の検索は実装した（11.3 節）。一般の Web 検索は、無料で自動利用を認める検索サービスがなく（規約・回数制限）、任意の URL 取得は内部ネットワークへのアクセス（SSRF）の防止策の検証が必要なため未実施。RAG は資料の保管場所と利用者ごとの分離の設計が必要なため未実施。</td></tr>
+    <tr><td>GPU ごとに独立したモデルを動かす並列処理（計画の状態 B）</td><td>今回は未実施。Ollama を GPU ごとに 2 つ起動し、ゲートウェイで振り分ける構成が必要。現在の利用者数では順番待ちが短く、効果より複雑さによる障害の危険が大きい。利用者が増えて待ちが長くなった時点で導入する。</td></tr>
+    <tr><td>llama.cpp・ik_llama.cpp の Pascal 専用ビルド、投機的デコーディング</td><td>今回は未実施。Ollama 自体が llama.cpp の CUDA 12 版で P2000（sm_61）を使っており、Flash Attention・KV キャッシュ量子化（q8_0）は既に有効。専用ビルドには CUDA 12.9 Toolkit と Visual Studio のビルド環境（合計 10 GB 以上）が必要で、得られる速度向上は未知数。投機的デコーディングは Ollama が対応していない。</td></tr>
+    <tr><td>大規模ベンチマーク（AIME・GPQA・BFCL・HumanEval+ など）</td><td>今回は未実施。本機の速度では 1 セットに数時間〜数日かかる。代わりに、正解が一意に決まる小規模な試験（速度・GPU 搭載率・ツール呼び出し 4 問・数学 4 問）を <code>bench\bench.py</code> として用意し、モデル選定に使った。</td></tr>
+    <tr><td>GitHub への push だけで本番に反映する仕組み（CI・Blue-Green 切替）</td><td>今回は未実施。公開リポジトリは個人情報を伏せた複製で、本番の設定（キー・メール設定）を含まないため、そのまま本番に配る元にはできない。更新の安全性は、11.4 節の検査とロールバックで確保した。</td></tr>
+    <tr><td>新しいモデルの自動探索・自動採用</td><td>今回は未実施。候補の取得と比較は <code>bench\bench.py</code> で行い、採用は gateway.json の割当を書き換えて行う（保存すると即時反映）。</td></tr>
+    <tr><td>32K トークン以上の長い文脈</td><td>実施しない。VRAM が 1 枚 5 GB のため、作業中モード 8K・離席中モード 16K が上限。長い資料は分割して渡す。</td></tr>
+    <tr><td>音声認識（whisper.cpp）</td><td>今回は未実施。画像は、画像対応のモデル（gemma4・qwen3.5 系）に API で画像を添付すれば読み取れる（ゲートウェイは画像をそのまま中継する）。</td></tr>
+  </table>
+</section>
 
 </body>
 </html>

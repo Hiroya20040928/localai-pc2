@@ -1,0 +1,37 @@
+{
+  "Listen": "127.0.0.1:11436",
+  "Upstream": "http://127.0.0.1:11434",
+  "HeartbeatSeconds": 10,
+  "ToolTimeoutSeconds": 15,
+  "MaxToolRounds": 8,
+  "Aliases": {},
+  "Virtual": {
+    "pc2-fast": {
+      "Description": "最速。思考なし（qwen3:4b、約 28 トークン/秒）",
+      "Active": "qwen3:4b", "Idle": "qwen3:4b",
+      "Think": false, "Tools": false, "MaxTokens": 4096
+    },
+    "pc2-smart": {
+      "Description": "おすすめ。難しい質問だけ考え、計算・論文・Wikipedia は道具で調べる（gemma4:e4b）",
+      "Active": "gemma4:e4b", "Idle": "gemma4:e4b",
+      "Think": "auto", "Tools": true, "MaxTokens": 8192
+    },
+    "pc2-deep": {
+      "Description": "最大の推論。常に考える。離席中は 8B モデル（qwen3:8b、GPU 2 枚）",
+      "Active": "gemma4:e4b", "Idle": "qwen3:8b",
+      "Think": true, "Tools": true, "MaxTokens": 16384
+    },
+    "pc2-math": {
+      "Description": "数学・数値計算。記号計算ツールで検算（gemma4:e4b）",
+      "Active": "gemma4:e4b", "Idle": "gemma4:e4b",
+      "Think": true, "Tools": true, "Knowledge": false, "MaxTokens": 16384,
+      "System": "Solve step by step. Use the math tools for every calculation and verify the final answer with an independent tool call (e.g. substitute back). End with the final answer on its own line."
+    },
+    "pc2-code": {
+      "Description": "プログラミング（gemma4:e4b）",
+      "Active": "gemma4:e4b", "Idle": "gemma4:e4b",
+      "Think": true, "Tools": true, "MaxTokens": 12288,
+      "System": "You are an expert programmer. Give complete, runnable code with brief explanations. Use the math tools for any numeric results."
+    }
+  }
+}

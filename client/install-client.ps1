@@ -107,7 +107,24 @@ models:
     capabilities: [tool_use]
     defaultCompletionOptions:
       contextLength: 8192
-      maxTokens: 4096
+  - name: PC2 pc2-smart（自動調整・計算ツール付き）
+    provider: openai
+    model: pc2-smart
+    apiBase: $Url/v1
+    apiKey: $Key
+    roles: [chat, edit, apply]
+    defaultCompletionOptions:
+      contextLength: 8192
+      maxTokens: 8192
+  - name: PC2 pc2-math（数学・数値計算）
+    provider: openai
+    model: pc2-math
+    apiBase: $Url/v1
+    apiKey: $Key
+    roles: [chat]
+    defaultCompletionOptions:
+      contextLength: 8192
+      maxTokens: 16384
 "@
     [IO.File]::WriteAllText($cfg, $yaml, [Text.UTF8Encoding]::new($false))
     Write-Host "Continue に PC2 のモデルを登録しました（$cfg）"

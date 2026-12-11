@@ -5,6 +5,7 @@ $cfg   = Get-Content (Join-Path $Root 'config.json') -Raw | ConvertFrom-Json
 $users = @(if (Test-Path (Join-Path $Root 'users.json')) { (Get-Content (Join-Path $Root 'users.json') -Raw -Encoding utf8 | ConvertFrom-Json).users | Where-Object { $_ } })
 $logs  = (Join-Path $Root 'logs') -replace '\\', '/'
 $ollamaPort = ($cfg.Host -split ':')[-1]
+$gatewayPort = if ($cfg.GatewayPort) { $cfg.GatewayPort } else { 11436 }
 
 $bearer = New-Object System.Text.StringBuilder; $plain = New-Object System.Text.StringBuilder
 foreach ($u in $users) {
@@ -53,13 +54,21 @@ $($plain.ToString())		default ""
 
 		reverse_proxy /admin/* 127.0.0.1:$($cfg.AdminPort)
 
-		reverse_proxy 127.0.0.1:$ollamaPort {
+		# AI gateway first (aliases, pc2-* models, math tools, anti-timeout heartbeat);
+		# if it is down, requests go straight to Ollama so existing users keep working
+		reverse_proxy 127.0.0.1:$gatewayPort 127.0.0.1:$ollamaPort {
+			lb_policy first
+			lb_try_duration 3s
+			lb_try_interval 250ms
+			fail_duration 20s
 			header_up Host 127.0.0.1
 			header_up -Authorization
 			header_up -X-Api-Key
+			header_up X-PC2-User "{localai_user_bearer}{localai_user_xkey}"
 			flush_interval -1
 			transport http {
 				keepalive off
+				dial_timeout 2s
 			}
 		}
 	}

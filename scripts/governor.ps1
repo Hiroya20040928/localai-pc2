@@ -148,6 +148,31 @@ function Confirm-Caddy {
   Write-Log "caddy started pid=$($p.Id)"
 }
 
+function Confirm-Gateway {
+  # AI gateway (Python). Caddy falls back to Ollama while it is down, so this is best-effort.
+  $gw = Join-Path $Root 'gateway\gateway.py'
+  $py = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+  if (-not (Test-Path $gw) -or -not (Test-Path $py)) { return }
+  if ($script:gatewayPid -and (Get-Process -Id $script:gatewayPid -ErrorAction SilentlyContinue)) { return }
+  if ($script:gatewayNext -and (Get-Date) -lt $script:gatewayNext) { return }
+  $script:gatewayNext = (Get-Date).AddSeconds(30)   # back-off if it keeps crashing
+  # adopt an already running gateway (e.g. after a governor restart)
+  $existing = Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*gateway\gateway.py*' } | Select-Object -First 1
+  if ($existing) {
+    # replace a gateway that is older than its code (the gateway also restarts itself on code changes)
+    $codeTime = @((Get-Item $gw).LastWriteTime, (Get-Item (Join-Path $Root 'gateway\tools_worker.py')).LastWriteTime) | Sort-Object | Select-Object -Last 1
+    if ($existing.CreationDate -lt $codeTime) {
+      Stop-Process -Id $existing.ProcessId -Force -ErrorAction SilentlyContinue
+      Write-Log "gateway pid=$($existing.ProcessId) older than its code; replaced"
+      Start-Sleep 1
+    } else { $script:gatewayPid = $existing.ProcessId; return }
+  }
+  $p = Start-Process -FilePath $py -ArgumentList "`"$gw`"" -WindowStyle Hidden -PassThru `
+         -RedirectStandardError (Join-Path $LogDir 'gateway.err.log') -RedirectStandardOutput (Join-Path $LogDir 'gateway.out.log')
+  $script:gatewayPid = $p.Id
+  Write-Log "gateway started pid=$($p.Id)"
+}
+
 function Get-DiskFreeGB {
   $drive = (Split-Path -Qualifier $cfg.ModelsDir).TrimEnd(':')
   [math]::Round((Get-PSDrive $drive).Free / 1GB, 1)
@@ -163,6 +188,7 @@ Write-Log "governor started"
 Start-AdminListener
 while ($true) {
   Confirm-Caddy
+  Confirm-Gateway
   $cfg  = Get-Config
   $gpus = @(Get-GpuInfo)
   $idleS = Get-UserIdleSeconds
