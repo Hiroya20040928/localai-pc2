@@ -235,7 +235,8 @@ KNOW_DEFS = [
         "Look up a topic on Wikipedia and return the summary of the best matching article. Use for facts that may be recent or that you are unsure of.",
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "lang": {"type": "string", "description": "ja or en"}}, "required": ["query"]}}},
 ]
-UA = {"User-Agent": "PC2-LocalAI-Gateway/1.0 (+https://github.com/Hiroya20040928/localai-pc2)"}
+UA = {"User-Agent": "PC2-LocalAI-Gateway/1.0 (+https://github.com/Hiroya20040928/localai-pc2)",
+      "Accept-Encoding": "identity"}  # the shared session does not auto-decompress (pass-through needs raw bytes)
 try:
     import certifi
     import ssl
@@ -531,6 +532,7 @@ async def virtual_chat(request: web.Request, rq: dict):
                     await keepalive(t_task)
                     res = await t_task
                     tool_log.append(fn.get("name"))
+                    log(f"tool {fname}({json.dumps(fargs, ensure_ascii=False)[:200]}) -> {res[:300]}".replace("\n", " "))
                     native_msgs.append({"role": "tool", "content": res, "tool_name": fn.get("name", "")})
                     if v.get("ShowToolCalls", True):
                         await emit(thinking=f"\n[tool {fn.get('name')}({json.dumps(fn.get('arguments'), ensure_ascii=False)[:300]}) -> {res[:300]}]\n")

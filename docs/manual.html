@@ -719,7 +719,7 @@ scp config.json wakay@pc2:C:/Users/wakay/LocalAI/config.json</code></pre>
   <h3>11.2 仮想モデル（任意で選ぶ。既存のモデル名もそのまま使える）</h3>
   <table>
     <tr><th>モデル名</th><th>中身（作業中／離席中）</th><th>思考</th><th>計算ツール</th><th>用途</th></tr>
-    <tr><td><code>pc2-fast</code></td><td>qwen3:4b ／ qwen3:4b</td><td>なし</td><td>なし</td><td>挨拶・翻訳・短い質問。最速（約 28 トークン/秒）</td></tr>
+    <tr><td><code>pc2-fast</code></td><td>gemma4:e4b ／ gemma4:e4b</td><td>なし</td><td>なし</td><td>挨拶・翻訳・短い質問。最速（挨拶は 1 秒未満）</td></tr>
     <tr><td><code>pc2-smart</code>（おすすめ）</td><td>gemma4:e4b ／ gemma4:e4b</td><td>自動</td><td>計算・論文・arXiv・Wikipedia</td><td>普段使いのすべて。難しい質問だけ考える</td></tr>
     <tr><td><code>pc2-deep</code></td><td>gemma4:e4b ／ qwen3:8b</td><td>常に</td><td>計算・論文・arXiv・Wikipedia</td><td>難問。離席中は 8B モデルで GPU 2 枚を使う</td></tr>
     <tr><td><code>pc2-math</code></td><td>gemma4:e4b ／ gemma4:e4b</td><td>常に</td><td>計算（検算を指示）</td><td>数学・数値計算・工学計算</td></tr>
@@ -764,7 +764,7 @@ pc2 pc2-smart           # 自動調整
     <tr><td>qwen3:8b</td><td>離席中</td><td>92%</td><td>15.2 tok/s</td><td>4/4</td><td>4/4</td><td>55〜131 秒</td></tr>
     <tr><td>qwen3.5:9b</td><td>離席中</td><td>54%</td><td>5.5 tok/s</td><td>4/4</td><td>2/4</td><td>156〜320 秒（2 問は時間切れ）</td></tr>
   </table>
-  <p><b>結論</b>：gemma4:e4b が、作業中・離席中の両方で最も速く正確だったため、pc2-smart・pc2-math・pc2-code・pc2-deep（作業中）に採用した。pc2-deep の離席中は qwen3:8b。gpt-oss:20b（14 GB）は計測中に PC のメモリが逼迫したため測定を中止した（RAM 32 GB では通常利用と両立しないため不採用）。<b>既存のモデル名 qwen3:4b・qwen3:8b の中身は差し替えていない</b>：試験が 8 問と少なく、別系統のモデルに無断で切り替えると回答の傾向が変わるため。差し替える場合は gateway.json の Aliases に <code>"qwen3:8b": "gemma4:e4b"</code> のように書く（即時反映、元に戻すのも同様）。</p>
+  <p><b>結論</b>：gemma4:e4b が、作業中・離席中の両方で最も速く正確だったため、pc2-smart・pc2-math・pc2-code・pc2-deep（作業中）に採用した。pc2-deep の離席中は qwen3:8b。pc2-fast も gemma4:e4b（思考なし）とした：qwen3:4b は思考を止める指定を無視して長く考えることがあり（挨拶に 63 秒）、gemma4:e4b は同じ挨拶に 0.3 秒で答えた。gpt-oss:20b（14 GB）は計測中に PC のメモリが逼迫したため測定を中止した（RAM 32 GB では通常利用と両立しないため不採用）。<b>既存のモデル名 qwen3:4b・qwen3:8b の中身は差し替えていない</b>：試験が 8 問と少なく、別系統のモデルに無断で切り替えると回答の傾向が変わるため。差し替える場合は gateway.json の Aliases に <code>"qwen3:8b": "gemma4:e4b"</code> のように書く（即時反映、元に戻すのも同様）。</p>
 
   <h3>11.6 計画のうち実施しなかった項目と理由</h3>
   <table>
@@ -778,6 +778,18 @@ pc2 pc2-smart           # 自動調整
     <tr><td>新しいモデルの自動探索・自動採用</td><td>今回は未実施。候補の取得と比較は <code>bench\bench.py</code> で行い、採用は gateway.json の割当を書き換えて行う（保存すると即時反映）。</td></tr>
     <tr><td>32K トークン以上の長い文脈</td><td>実施しない。VRAM が 1 枚 5 GB のため、作業中モード 8K・離席中モード 16K が上限。長い資料は分割して渡す。</td></tr>
     <tr><td>音声認識（whisper.cpp）</td><td>今回は未実施。画像は、画像対応のモデル（gemma4・qwen3.5 系）に API で画像を添付すれば読み取れる（ゲートウェイは画像をそのまま中継する）。</td></tr>
+  </table>
+  <h3>11.7 総合試験（2026-12-11、公開 URL 経由・個人キー使用）</h3>
+  <table>
+    <tr><th>試験</th><th>結果</th></tr>
+    <tr><td>既存のモデル名 qwen3:4b（OpenAI 互換）</td><td>合格（18.6 秒、正答）。応答形式は従来どおり</td></tr>
+    <tr><td>pc2-math：log<sub>2026</sub>26 を小数第 10 位まで</td><td>合格（53 秒）。計算ツールを 2 回呼んで検算し 0.4279188503</td></tr>
+    <tr><td>pc2-smart（ストリーミング）：Wikipedia で和歌山大学の所在地</td><td>合格（4.2 秒）。「和歌山県和歌山市にあります」</td></tr>
+    <tr><td>pc2-fast（Ollama ネイティブ API）：挨拶</td><td>合格（0.3 秒）</td></tr>
+    <tr><td>ゲートウェイ停止中の利用</td><td>合格。Ollama へ自動で切り替わり応答（200）。ガバナーが 30 秒以内に再起動</td></tr>
+    <tr><td>ゲートウェイの自動入れ替え</td><td>合格。本体ファイルの更新から 3 秒で新しい版に切替</td></tr>
+    <tr><td>Ollama 更新の GPU 検査</td><td>合格。正常な版は「合格」、GPU が認識されない状況は「不合格」と判定</td></tr>
+    <tr><td>個人キーなしの接続</td><td>401 で拒否（従来どおり）</td></tr>
   </table>
 </section>
 

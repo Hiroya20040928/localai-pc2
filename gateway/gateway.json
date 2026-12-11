@@ -7,8 +7,8 @@
   "Aliases": {},
   "Virtual": {
     "pc2-fast": {
-      "Description": "最速。思考なし（qwen3:4b、約 28 トークン/秒）",
-      "Active": "qwen3:4b", "Idle": "qwen3:4b",
+      "Description": "最速。思考なし（gemma4:e4b）",
+      "Active": "gemma4:e4b", "Idle": "gemma4:e4b",
       "Think": false, "Tools": false, "MaxTokens": 4096
     },
     "pc2-smart": {
