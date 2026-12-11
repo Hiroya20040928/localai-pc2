@@ -14,6 +14,7 @@ if ((Test-Path $log) -and (Get-Item $log).Length -gt 2MB) { Move-Item $log "$log
 $ProgressPreference = 'SilentlyContinue'
 New-Item -ItemType Directory -Force $tmp | Out-Null
 Write-ULog '--- update start'
+$Changes = New-Object System.Collections.Generic.List[string]   # user-visible changes -> notice mail at the end
 
 function Get-LatestRelease($repo) {
   Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'localai-updater' } -TimeoutSec 30
@@ -73,7 +74,11 @@ try {
       [void]$p.WaitForExit(1800000)
       $why2 = Test-OllamaGpu $t1
       Write-ULog ("rollback to $cur " + $(if ($why2) { "FAILED: $why2" } else { 'ok' }))
-    } else { Write-ULog "ollama $new passed the GPU test" }
+    } else {
+      Write-ULog "ollama $new passed the GPU test"
+      $notes = if ($rel.body) { ($rel.body -replace "`r", '').Trim() } else { '(リリースノートなし)' }
+      $Changes.Add("■ Ollama（モデルを動かす本体）: $cur → $new`n  GPU 2 枚で正しく答えることを試験してから切り替えました。モデル名や使い方は変わりません。`n  公式の変更点: $($rel.html_url)`n`n  ― 公式リリースノート（英語・原文のまま） ―`n$notes")
+    }
   } elseif (@($st.BadOllama) -contains $new) { Write-ULog "ollama $new was rejected earlier; staying on $cur" }
   else { Write-ULog "ollama $cur is current" }
 } catch { Write-ULog "ollama update failed: $_" }
@@ -103,6 +108,7 @@ try {
     Get-Process caddy -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep 1; Copy-Item (Join-Path $dir 'caddy.exe') $caddy -Force
     Write-ULog "caddy $cur -> $new"   # governor restarts it within seconds
+    $Changes.Add("■ Caddy（キーを確かめて受け付ける入口）: $cur → $new`n  使い方は変わりません。切り替えのため、数秒だけ接続できなかった可能性があります。`n  公式の変更点: $($rel.html_url)")
   } else { Write-ULog "caddy $cur is current" }
 } catch { Write-ULog "caddy update failed: $_" }
 
@@ -124,6 +130,7 @@ try {
           $a = Invoke-Ollama '/api/chat' @{ model = $m.name; stream = $false; think = $false; options = @{ num_predict = 800 }; messages = @(@{ role = 'user'; content = 'Reply with the single word OK. /no_think' }) } 600
           if (-not $a.message.content) { throw 'empty answer' }
           Write-ULog "model $($m.name): updated and verified"
+          $Changes.Add("■ モデル $($m.name) : 配布元で新しい版が出たため更新しました（版の識別子 $("$($m.digest)".PadRight(12).Substring(0,12).Trim()) → $("$after".PadRight(12).Substring(0,12).Trim())）。`n  更新後に正しく答えることを確かめています。名前は同じなので、そのまま使えます。`n  モデルの説明: https://ollama.com/library/$(($m.name -split ':')[0])")
         } catch {
           Invoke-Ollama '/api/copy' @{ source = $prev; destination = $m.name } | Out-Null
           Write-ULog "model $($m.name): new version failed ($_); previous version restored"
@@ -139,4 +146,14 @@ try {
   if ($wu.StartType -eq 'Disabled') { Set-Service wuauserv -StartupType Manual; Write-ULog 'Windows Update service re-enabled' }
   Start-Process "$env:WINDIR\System32\UsoClient.exe" -ArgumentList 'StartScan' -WindowStyle Hidden
 } catch { Write-ULog "windows update trigger failed: $_" }
+# 5) tell every registered user what changed (one mail per update run, only when something changed)
+if ($Changes.Count -gt 0) {
+  try {
+    . (Join-Path $Root 'notify-lib.ps1')
+    $body = "■ 利用者の操作`n不要です。接続先 URL、個人キー、モデル名は今までどおりです。`n`n" + ($Changes -join "`n`n") +
+            "`n`n■ 更新の時刻`n$((Get-Date).ToString('yyyy年M月d日 H:mm'))（自動更新）"
+    $n = Send-ChangeNotice -Id ('auto-' + (Get-Date).ToString('yyyyMMdd-HHmm')) -Subject "自動更新のお知らせ（$((Get-Date).ToString('yyyy年M月d日'))、$($Changes.Count) 件）" -Body $body
+    Write-ULog "change notice sent to $n user(s)"
+  } catch { Write-ULog "change notice failed: $_" }
+}
 Write-ULog '--- update end'

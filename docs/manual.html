@@ -791,6 +791,16 @@ pc2 pc2-smart           # 自動調整
     <tr><td>Ollama 更新の GPU 検査</td><td>合格。正常な版は「合格」、GPU が認識されない状況は「不合格」と判定</td></tr>
     <tr><td>個人キーなしの接続</td><td>401 で拒否（従来どおり）</td></tr>
   </table>
+
+  <h3>11.8 変更通知メール（2026-12-11 追加）</h3>
+  <p>サーバーに変更があるたびに、登録者全員（<code>users.json</code>）へ変更内容を知らせるメールを送る。1 人に 1 通ずつ送るため、他の登録者のアドレスは見えない。送信には鍵の発行と同じメール設定（<code>mail.json</code>、パスワードは DPAPI で暗号化）を使う。</p>
+  <table>
+    <tr><th>場合</th><th>送られる内容</th></tr>
+    <tr><td>自動更新（毎日 4:30）で何かが変わったとき</td><td><code>update.ps1</code> が最後に 1 通にまとめて送る。Ollama の新版を採用したとき（GPU 試験に合格した旨と、公式リリースノートの全文・URL）、Caddy を更新したとき、モデルの新しい版を採用したとき（版の識別子の新旧と確認済みの旨）。不合格で元に戻した更新、変化のなかった日は送らない。</td></tr>
+    <tr><td>管理者が手で変更したとき（ゲートウェイ・モデル割当・規則など）</td><td>お知らせの文面を <code>notices\日付-名前.txt</code>（1 行目が件名、2 行目以降が本文、UTF-8）に書き、まず <code>notify.ps1 -File notices\…txt -To 自分のアドレス</code> で試験送信して確認し、<code>notify.ps1 -File notices\…txt -All</code> で全員に送る。同じお知らせは全員へ 1 回しか送られない（<code>notify-state.json</code> に記録）。</td></tr>
+    <tr><td>通知を止めたい人</td><td><code>users.json</code> のその人の項目に <code>"notify": false</code> を加える。</td></tr>
+  </table>
+  <p>どのメールにも、宛名、「利用者の操作が必要か」、接続先 URL、手引きへのリンクが入る。送信の記録は <code>logs\notify.log</code>。関係するファイル：<code>notify-lib.ps1</code>（送信の本体）、<code>notify.ps1</code>（手動送信）、<code>notices\</code>（お知らせの文面）、<code>notify-state.json</code>（送信済みの記録）。</p>
 </section>
 
 </body>
