@@ -14,6 +14,12 @@ function Start-AdminListener {
   try {
     $script:adminListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, [int]$cfg.AdminPort)
     $script:adminListener.Start()
+    # .NET Framework sockets are inheritable: Ollama/Caddy/gateway started later would keep this port
+    # bound after a governor restart (seen 2026-12-11: the gateway held 11500, portal unreachable). Stop that.
+    if (-not ('Win32.NoInherit' -as [type])) {
+      Add-Type -Namespace Win32 -Name NoInherit -MemberDefinition '[DllImport("kernel32.dll", SetLastError=true)] public static extern bool SetHandleInformation(IntPtr h, uint mask, uint flags);'
+    }
+    [void][Win32.NoInherit]::SetHandleInformation($script:adminListener.Server.Handle, 1, 0)
     Write-Log "admin listener on 127.0.0.1:$($cfg.AdminPort)"
   } catch {
     if (-not $script:adminListenerFailed) { Write-Log "admin listener failed (will retry): $_" }
@@ -80,7 +86,7 @@ function Invoke-AdminRequest($req) {
       try { $new = $req.Body | ConvertFrom-Json } catch { return 400, @{ error = "invalid JSON: $_" } }
       $err = Test-ConfigCandidate $new; if ($err) { return 400, @{ error = $err } }
       # paths and listen addresses stay owner-controlled
-      foreach ($k in 'Host','ModelsDir','AdminPort','ProxyPort','MinFreeGB','PublicUrl') { $new | Add-Member -NotePropertyName $k -NotePropertyValue $cfg.$k -Force }
+      foreach ($k in 'Host','ModelsDir','AdminPort','ProxyPort','MinFreeGB','PublicUrl','AdminEmail') { $new | Add-Member -NotePropertyName $k -NotePropertyValue $cfg.$k -Force }
       $bak = Join-Path $Root ("config-backups\config-{0:yyyyMMdd-HHmmss}.json" -f (Get-Date))
       New-Item -ItemType Directory -Force (Split-Path $bak) | Out-Null
       Copy-Item $CfgPath $bak

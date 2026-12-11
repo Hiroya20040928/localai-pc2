@@ -76,7 +76,8 @@
     <li>セキュリティと学内規程</li>
     <li>トラブルシューティング</li>
     <li>付録：ファイル一覧・未完了事項・一式の内容と復元手順（GitHub：https://github.com/Hiroya20040928/localai-pc2）</li>
-    <li>最大性能化（AI ゲートウェイ・仮想モデル pc2-*・計算と調べものの道具・安全な自動更新・実機ベンチマーク）</li>
+    <li>最大性能化（AI ゲートウェイ・仮想モデル pc2-*・計算と調べものの道具・安全な自動更新・実機ベンチマーク・変更通知メール）</li>
+    <li>第 2 段階（既存のモデル名への新機能の適用・再起動後の自動復帰・登録時のメール）</li>
   </ol>
 </section>
 
@@ -801,6 +802,39 @@ pc2 pc2-smart           # 自動調整
     <tr><td>通知を止めたい人</td><td><code>users.json</code> のその人の項目に <code>"notify": false</code> を加える。</td></tr>
   </table>
   <p>どのメールにも、宛名、「利用者の操作が必要か」、接続先 URL、手引きへのリンクが入る。送信の記録は <code>logs\notify.log</code>。関係するファイル：<code>notify-lib.ps1</code>（送信の本体）、<code>notify.ps1</code>（手動送信）、<code>notices\</code>（お知らせの文面）、<code>notify-state.json</code>（送信済みの記録）。</p>
+</section>
+
+<section>
+  <h2>12. 第 2 段階（2026-12-12〜）</h2>
+  <p>計画の評価を受けて始めた第 2 段階の記録。進め方と進捗は <code>resume\PLAN.md</code> にもある。</p>
+
+  <h3>12.1 既存のモデル名への新機能の適用</h3>
+  <p>ゲートウェイの <code>gateway.json</code> に <code>"Upgrade"</code> を追加した。ここに書いたモデル名でチャット（<code>/api/chat</code>・<code>/v1/chat/completions</code>）が来ると、指定した仮想モデルの処理で答え、応答のモデル名は依頼された名前のまま返す。現在の設定は <code>qwen3:4b → pc2-smart</code>、<code>qwen3:8b → pc2-smart</code>。元のモデルに固定する名前として <code>qwen3:4b-original</code>・<code>qwen3:8b-original</code>（<code>"Aliases"</code>）を用意し、モデル一覧にも表示する。</p>
+  <p>次の依頼は振り替えず、元のモデルで処理する：<code>n</code> が 2 以上、<code>logprobs</code>、Ollama の <code>raw</code>・<code>suffix</code>、<code>/api/generate</code>・<code>/v1/completions</code>・<code>/v1/messages</code>。文中の <code>/no_think</code>・<code>/think</code> は考える・考えないの指定として扱い、qwen3 以外のモデルに渡すときは文から取り除く。JSON 出力は <code>json_object</code>・<code>json_schema</code>（Ollama の <code>format</code> に変換）・<code>format</code> に対応した。</p>
+  <p><b>切り替えの条件</b>：<code>gateway\compat_test.py 元の名前 仮想モデル</code> が合格したときだけ切り替える。13 種類の使い方（OpenAI 形式・Ollama 形式、ストリーミングあり・なし、利用者の道具の呼び出しと結果の受け取り、JSON 出力 3 種、パラメーター指定、max_tokens による打ち切り、複数回のやり取り、応答のモデル名）で後退がなく、正答 6 問で元以上、時間の中央値が元の 1.5 倍以下であること。結果は <code>gateway\compat-results.jsonl</code>。</p>
+  <table>
+    <tr><th>試験</th><th>13 種類の使い方</th><th>正答（6 問）</th><th>時間の中央値</th><th>判定</th></tr>
+    <tr><td>qwen3:4b → pc2-smart</td><td>後退なし</td><td>6 → 6</td><td>86.9 秒 → 19.5 秒</td><td>合格・切替済み</td></tr>
+    <tr><td>qwen3:8b → pc2-smart</td><td>後退なし</td><td>6 → 6</td><td>158.6 秒 → 10.0 秒</td><td>合格・切替済み</td></tr>
+  </table>
+  <p>元に戻すときは <code>"Upgrade"</code> から該当の行を消す（保存すると即時反映）。</p>
+
+  <h3>12.2 再起動後の自動復帰</h3>
+  <table>
+    <tr><th>対象</th><th>設定</th></tr>
+    <tr><td>Tailscale</td><td><b>ログオンなしでも接続を保つ設定（unattended）にした</b>。それまでは、再起動後にだれかがログオンするまで公開 URL と Tailscale 経由の VNC が使えなかった。</td></tr>
+    <tr><td>TightVNC（tvnserver）</td><td>Windows の起動時に自動起動するサービス。ログオン前の画面にも接続できる。異常終了したら 5 秒後に自動で起動し直す。Windows 11 Home には RDP を受ける機能がないため、遠隔操作は TightVNC で行う。</td></tr>
+    <tr><td>SSH（sshd）</td><td>自動起動。異常終了したら自動で起動し直す。</td></tr>
+    <tr><td>ガバナー・Ollama・Caddy・ゲートウェイ・登録ページ</td><td>従来どおり起動時にログオンなしで起動。ガバナーの管理用ポートを子プロセスが受け継ぐと、ガバナーの再起動後に登録ページが開けなくなる不具合があったため、ポートを受け継がせない設定にした（<code>admin.ps1</code>）。</td></tr>
+    <tr><td>Claude Code による作業の継続</td><td>タスク「LocalAI Resume Claude」（起動の 3 分後、ログオンなし）。<code>resume\pending.json</code> があるときだけ、作業の会話を再開して続きを実行する。1 回実行すると合図は消える。記録は <code>logs\resume-claude*.txt</code>。</td></tr>
+  </table>
+
+  <h3>12.3 登録時のメール</h3>
+  <table>
+    <tr><th>宛先</th><th>内容</th></tr>
+    <tr><td>初めて登録した本人</td><td>PC2 の諸元・その時点のモデル一覧・使い方・守ること（<code>send-welcome.ps1</code>、文面は <code>notices\welcome.txt</code>）。再発行のときは送らない。</td></tr>
+    <tr><td>管理者（<code>config.json</code> の AdminEmail）</td><td>新規登録と再発行のたびに、その人の名前・メール・日時と、現在の登録者の一覧（<code>send-admin-alert.ps1</code>）。キーは書かない。</td></tr>
+  </table>
 </section>
 
 </body>

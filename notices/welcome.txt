@@ -1,0 +1,43 @@
+﻿【ようこそ】PC2 ローカルAIサーバーの諸元と使い方
+PC2 への登録ありがとうございます。個人キーの発行が完了しました。
+キーは発行画面でしか表示されません。保存していない場合は、もう一度登録すると新しいキーが発行されます（古いキーは使えなくなります）。
+
+■ 諸元
+  GPU        : NVIDIA Quadro P2000（5 GB）× 2 枚
+  CPU / メモリ: Intel Core i9-9900KS（8 コア 16 スレッド）/ 32 GB
+  動作モード : PC2 の持ち主が使用中は GPU 1 枚・文脈 8K トークン。
+               離席中・夜間は GPU 2 枚・文脈 16K トークン（自動で切り替わります）。
+  同時処理   : 1 件ずつ順番に処理します。混んでいるときは待ち時間が出ます。
+  稼働       : 24 時間。停電や再起動の後も自動で復帰します。
+               毎日 4 時 30 分に自動更新があり、その間は数分止まることがあります。
+  費用       : 無料。
+
+■ 使えるモデル（{DATE} 時点）
+{MODELS}
+
+  迷ったら pc2-smart を使ってください。qwen3:4b / qwen3:8b を指定しても pc2-smart と同じ処理になります。
+  今までのモデルそのままで使いたいときは qwen3:4b-original / qwen3:8b-original を指定します。
+  pc2-fast   : 最速（あいさつ・翻訳・短い質問）
+  pc2-smart  : おすすめ。難しい質問だけ考え、計算・論文・Wikipedia は道具で調べる
+  pc2-deep   : いつも考える。離席中は qwen3:8b を GPU 2 枚で使う
+  pc2-math   : 数学・数値計算。計算ツールで検算する
+  pc2-code   : プログラミング
+  目安の速さ : gemma4:e4b で 1 秒あたり約 14〜18 トークン
+
+■ 使い方
+  接続先 URL : {URL}（学内・学外どちらからでも）
+  認証       : 「Authorization: Bearer 個人キー」を付けます。
+  形式       : OpenAI 形式（/v1/chat/completions）と Ollama 形式（/api/chat）の両方に対応。
+  チャット   : 手引きの「pc2 コマンド」の節にある手順で、会話形式で使えます。
+  VS Code    : 手引きにある install-client.ps1 を実行すると、拡張機能 Continue から使えます。
+
+  例（PowerShell では curl.exe と書いてください）
+  curl.exe {URL}/v1/chat/completions -H "Authorization: Bearer 個人キー" -H "Content-Type: application/json" -d "{\"model\":\"pc2-smart\",\"messages\":[{\"role\":\"user\",\"content\":\"こんにちは\"}]}"
+
+■ 守っていただくこと
+  ・キーは本人だけが使い、人に渡したり公開したりしないでください。
+  ・pc2-smart / pc2-deep / pc2-code（qwen3:4b / qwen3:8b を指定した場合も同じ）の調べもの機能を使うと、検索語が外部のサイト（OpenAlex・arXiv・Wikipedia）に送られます。秘密の内容は、道具を使わないモデル（qwen3:4b-original、qwen3:8b-original、pc2-fast）で扱ってください。
+  ・大学の情報機器の利用規程に従って使ってください。
+
+■ 今後のお知らせ
+  サーバーに変更があるたびに、このアドレスへ内容をメールでお知らせします。

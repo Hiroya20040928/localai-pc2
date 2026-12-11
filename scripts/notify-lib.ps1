@@ -16,9 +16,9 @@ function Send-LocalAIMail([string]$to, [string]$subject, [string]$body) {
   Send-SmtpMail -SmtpHost $m.host -Port ([int]$m.port) -User $m.user -Password $pw -From $m.from -To $to -Subject $subject -Body $body
 }
 
-function Get-NoticeText([string]$name, [string]$body) {
+function Get-NoticeText([string]$name, [string]$body, [string]$intro = 'サーバーに変更があったので、内容をお知らせします。') {
   $cfg = Get-Content (Join-Path $NotifyRoot 'config.json') -Raw -Encoding utf8 | ConvertFrom-Json
-  $head = "$name さん`n`nPC2 ローカルAIサーバーの管理者です。サーバーに変更があったので、内容をお知らせします。`n"
+  $head = "$name さん`n`nPC2 ローカルAIサーバーの管理者です。$intro`n"
   $foot = @"
 
 ────────────────────────

@@ -1,4 +1,4 @@
-{
+﻿{
     "ForceMode":  "auto",
     "IdleSeconds":  180,
     "PollSeconds":  2,
@@ -29,5 +29,6 @@
     "AdminPort":  11500,
     "ProxyPort":  11435,
     "MinFreeGB":  30,
-    "PublicUrl":  "https://pc2.tail5d3916.ts.net"
+    "PublicUrl":  "https://pc2.tail5d3916.ts.net",
+    "AdminEmail":  "admin@g.wakayama-u.jp"
 }

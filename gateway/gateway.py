@@ -91,6 +91,10 @@ async def proxy(request: web.Request):
         model_in = req_json.get("model")
         if request.path in CHAT_PATHS and model_in in c.get("Virtual", {}):
             return await virtual_chat(request, req_json)
+        up_to = c.get("Upgrade", {}).get(model_in)
+        if request.path in CHAT_PATHS and up_to in c.get("Virtual", {}) and upgradable(req_json):
+            # existing model names get the optimized pipeline; the reply keeps the requested name
+            return await virtual_chat(request, dict(req_json, model=up_to), display=model_in)
         target = resolve_model(model_in)
         if target and target != model_in:
             req_json["model"] = target
@@ -166,6 +170,16 @@ def resolve_model(name):
     return cfg().get("Aliases", {}).get(name, name)
 
 
+def upgradable(rq):
+    # features the virtual pipeline does not reproduce exactly: keep those requests on the original model
+    if (rq.get("n") or 1) > 1 or rq.get("logprobs") or rq.get("top_logprobs") or rq.get("raw") or rq.get("suffix"):
+        return False
+    rf = rq.get("response_format")
+    if isinstance(rf, dict) and rf.get("type") not in (None, "text", "json_object", "json_schema"):
+        return False
+    return True
+
+
 # ----------------------------------------------------------------------------- model lists
 
 async def list_models(request: web.Request):
@@ -174,6 +188,14 @@ async def list_models(request: web.Request):
         data = await up.json(content_type=None)
     virt = cfg().get("Virtual", {})
     now = int(time.time())
+    # fixed names for the original models (e.g. qwen3:4b-original -> qwen3:4b, never upgraded)
+    real = {m.get("name"): m for m in data.get("models", [])} if request.path == "/api/tags" else {}
+    for alias, target in cfg().get("Aliases", {}).items():
+        if request.path == "/api/tags":
+            if target in real:
+                data["models"].append(dict(real[target], name=alias, model=alias))
+        else:
+            data.setdefault("data", []).append({"id": alias, "object": "model", "created": now, "owned_by": "pc2"})
     if request.path == "/api/tags":
         for name, v in virt.items():
             data.setdefault("models", []).append({
@@ -381,18 +403,30 @@ def to_native_messages(msgs):
     return out
 
 
-async def virtual_chat(request: web.Request, rq: dict):
+async def virtual_chat(request: web.Request, rq: dict, display=None):
     c = cfg()
-    vname = rq["model"]
-    v = c["Virtual"][vname]
+    vkey = rq["model"]
+    v = c["Virtual"][vkey]
+    vname = display or vkey     # the model name the client sees in the reply
     openai = request.path.startswith("/v1/")
     mode = gpu_mode()
     backend = v.get(mode) or v.get("Active")
     backend = resolve_model(backend)
     native_msgs = to_native_messages(rq.get("messages"))
     client_tools = rq.get("tools")
+    # qwen3-style soft switches typed into the prompt: honour them, and remove them for other backends
+    switch = None
+    for m in reversed(native_msgs):
+        if m["role"] == "user" and isinstance(m.get("content"), str):
+            if re.search(r"(^|\s)/no_think\b", m["content"]):
+                switch = False
+            elif re.search(r"(^|\s)/think\b", m["content"]):
+                switch = True
+            if switch is not None and not re.match(r"^qwen3:", backend or ""):
+                m["content"] = re.sub(r"(^|\s)/(no_)?think\b", " ", m["content"]).strip()
+            break
     text = last_user_text(native_msgs)
-    think = rq.get("think", decide_think(v, text))
+    think = rq.get("think", switch if switch is not None else decide_think(v, text))
     if isinstance(rq.get("reasoning_effort"), str):
         think = rq["reasoning_effort"] != "none"
     use_tools = bool(v.get("Tools")) and not client_tools
@@ -478,8 +512,15 @@ async def virtual_chat(request: web.Request, rq: dict):
                 body["tools"] = TOOL_DEFS + (KNOW_DEFS if v.get("Knowledge", True) else [])
             elif client_tools:
                 body["tools"] = client_tools
-            if rq.get("format") or rq.get("response_format", {}).get("type") == "json_object":
-                body["format"] = rq.get("format") or "json"
+            rf = rq.get("response_format") if isinstance(rq.get("response_format"), dict) else {}
+            if rq.get("format"):
+                body["format"] = rq["format"]
+            elif rf.get("type") == "json_schema":
+                body["format"] = (rf.get("json_schema") or {}).get("schema") or "json"
+            elif rf.get("type") == "json_object":
+                body["format"] = "json"
+            if rq.get("keep_alive") is not None:
+                body["keep_alive"] = rq["keep_alive"]
             round_content, round_thinking, calls = "", "", []
             async with session.post(upstream() + "/api/chat", json=body) as up:
                 if up.status != 200:

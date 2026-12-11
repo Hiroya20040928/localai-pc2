@@ -4,7 +4,8 @@
   "HeartbeatSeconds": 10,
   "ToolTimeoutSeconds": 15,
   "MaxToolRounds": 8,
-  "Aliases": {},
+  "Aliases": { "qwen3:4b-original": "qwen3:4b", "qwen3:8b-original": "qwen3:8b" },
+  "Upgrade": { "qwen3:4b": "pc2-smart", "qwen3:8b": "pc2-smart" },
   "Virtual": {
     "pc2-fast": {
       "Description": "最速。思考なし（gemma4:e4b）",

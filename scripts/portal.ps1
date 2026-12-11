@@ -119,9 +119,19 @@ $base/portal/confirm?t=$token
       $p = $script:pending[$t]; $script:pending.Remove($t)
       $b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
       $key = 'sk-pc2-' + (($b | ForEach-Object { $_.ToString('x2') }) -join '')
-      $users = @(Get-Users | Where-Object { $_.email -ne $p.email })
-      $users += [pscustomobject]@{ email = $p.email; name = $p.name; key = $key; issued = (Get-Date).ToString('s') }
+      $all = @(Get-Users)
+      $old = $all | Where-Object { $_.email -eq $p.email } | Select-Object -First 1
+      $users = @($all | Where-Object { $_.email -ne $p.email })
+      $entry = [pscustomobject]@{ email = $p.email; name = $p.name; key = $key; issued = (Get-Date).ToString('s') }
+      if ($old -and $old.PSObject.Properties.Name -contains 'notify') { $entry | Add-Member -NotePropertyName notify -NotePropertyValue $old.notify }
+      $users += $entry
       Save-Users $users
+      if (-not $old) {   # first registration: mail the specifications and usage, in the background
+        try { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Root 'send-welcome.ps1'), '-Email', $p.email } catch { Write-Log "portal: welcome mail not started: $_" }
+      }
+      try {   # tell the administrator about every registration and re-issue
+        Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Root 'send-admin-alert.ps1'), '-Email', $p.email, '-Name', "`"$($p.name -replace '["\r\n]', '')`"", '-Kind', $(if ($old) { 'reissue' } else { 'new' })
+      } catch { Write-Log "portal: admin alert not started: $_" }
       $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'build-caddy.ps1') 2>&1
       Write-Log "portal: key issued for $($p.email) ($($users.Count) users) caddy: $(($out | Select-Object -Last 1))"
       return 200, (Get-PortalPage '個人キーを発行しました' @"
